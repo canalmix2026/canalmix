@@ -6,7 +6,7 @@ import { getPublishedGameSchedule } from "@/lib/games";
 export const dynamic = "force-dynamic";
 
 type HomePageProps = {
-  searchParams: Promise<{ categoria?: string; foco?: string; busca?: string }>;
+  searchParams: Promise<{ categoria?: string; foco?: string; busca?: string; favoritos?: string }>;
 };
 
 export default async function HomePage({ searchParams }: HomePageProps) {
@@ -28,6 +28,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         initialCategorySlug={params.categoria}
         initialFocusSlug={params.foco}
         initialQuery={params.busca}
+        initialFavoritesOpen={params.favoritos === "1"}
       />
     </>
   );

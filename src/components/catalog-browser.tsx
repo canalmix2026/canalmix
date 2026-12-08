@@ -3,12 +3,11 @@
 /* eslint-disable @next/next/no-img-element -- Channel artwork is admin-managed at runtime and is intentionally loaded directly instead of through the Next image optimizer. */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, CalendarDays, Heart, Search } from "lucide-react";
 import { getCategoryIcon, sortCategories } from "@/lib/categories";
 import type { ChannelCardData, CatalogResult } from "@/lib/channels";
 import type { CategoryOption } from "@/lib/categories";
 import type { GameScheduleData } from "@/lib/games";
-import { PublicGameSchedule } from "@/components/public-game-schedule";
 import {
   EMPTY_LOCAL_CHANNEL_LIBRARY,
   readLocalChannelLibrary,
@@ -25,6 +24,7 @@ type CatalogBrowserProps = {
   initialCategorySlug?: string;
   initialFocusSlug?: string;
   initialQuery?: string;
+  initialFavoritesOpen?: boolean;
 };
 
 type CatalogReturnSnapshot = {
@@ -175,6 +175,7 @@ export function CatalogBrowser({
   initialCategorySlug,
   initialFocusSlug,
   initialQuery,
+  initialFavoritesOpen,
 }: CatalogBrowserProps) {
   const [categorySlug, setCategorySlug] = useState<string | null>(() =>
     typeof window === "undefined"
@@ -185,6 +186,11 @@ export function CatalogBrowser({
     typeof window === "undefined"
       ? initialFocusSlug ?? null
       : new URLSearchParams(window.location.search).get("foco"),
+  );
+  const [favoritesOpen, setFavoritesOpen] = useState(() =>
+    typeof window === "undefined"
+      ? initialFavoritesOpen ?? false
+      : new URLSearchParams(window.location.search).get("favoritos") === "1",
   );
   const [query, setQuery] = useState(() =>
     typeof window === "undefined"
@@ -207,6 +213,7 @@ export function CatalogBrowser({
       const nextCategorySlug = params.get("categoria");
       setLastCategorySlug((current) => categorySlug ?? current);
       setCategorySlug(nextCategorySlug);
+      setFavoritesOpen(params.get("favoritos") === "1");
       setFocusSlug(params.get("foco"));
       setQuery(params.get("busca") ?? "");
     }
@@ -234,9 +241,19 @@ export function CatalogBrowser({
     () => new Map(channels.filter((channel) => channel.isPublished).map((channel) => [channel.id, channel])),
     [channels],
   );
-  const favoriteChannels = library.favorites
-    .map((id) => channelById.get(id))
-    .filter((channel): channel is ChannelCardData => Boolean(channel));
+  const favoriteChannels = useMemo(
+    () => library.favorites
+      .map((id) => channelById.get(id))
+      .filter((channel): channel is ChannelCardData => Boolean(channel)),
+    [channelById, library.favorites],
+  );
+  const matchingFavoriteChannels = useMemo(() => {
+    const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
+    return favoriteChannels.filter((channel) =>
+      normalizedQuery.length === 0
+      || channel.name.toLocaleLowerCase("pt-BR").includes(normalizedQuery),
+    );
+  }, [favoriteChannels, query]);
 
   const focusCatalogCard = useCallback(
     (slug?: string | null, section?: string | null, preventScroll = false) => {
@@ -257,9 +274,11 @@ export function CatalogBrowser({
               `[data-catalog-card][data-slug="${escapedSlug}"]${sectionSelector ? `[data-list-section="${section}"]` : ""}`,
             )
           : null;
-        const fallbackSelector = selectedCategory
-          ? '[data-list-section="catalog"][data-catalog-card], [data-list-section="categories"][data-catalog-card], [data-catalog-card]'
-          : '[data-list-section="categories"][data-catalog-card], [data-catalog-card]';
+        const fallbackSelector = favoritesOpen
+          ? '[data-list-section="favorites"][data-catalog-card], [data-catalog-card]'
+          : selectedCategory
+            ? '[data-list-section="catalog"][data-catalog-card], [data-list-section="categories"][data-catalog-card], [data-catalog-card]'
+            : '[data-list-section="categories"][data-catalog-card], [data-catalog-card]';
         const fallback = root.querySelector<HTMLElement>(fallbackSelector);
         if (target) {
           target.focus({ preventScroll });
@@ -268,7 +287,7 @@ export function CatalogBrowser({
         }
       });
     },
-    [mode, selectedCategory],
+    [favoritesOpen, mode, selectedCategory],
   );
 
   useEffect(() => {
@@ -288,14 +307,17 @@ export function CatalogBrowser({
         return;
       }
     }
-    focusCatalogCard(
-      categorySlug ? focusSlug : lastCategorySlug,
-      categorySlug ? "catalog" : "categories",
-    );
+    if (favoritesOpen) {
+      focusCatalogCard(favoriteChannels[0]?.slug ?? "back-to-categories", "favorites");
+      return;
+    }
+    focusCatalogCard(categorySlug ? focusSlug : lastCategorySlug, categorySlug ? "catalog" : "categories");
   }, [
     categorySlug,
     focusCatalogCard,
     focusSlug,
+    favoritesOpen,
+    favoriteChannels,
     lastCategorySlug,
     mode,
   ]);
@@ -303,6 +325,7 @@ export function CatalogBrowser({
   function returnToCategories() {
     setLastCategorySlug(categorySlug);
     setQuery("");
+    setFavoritesOpen(false);
 
     const currentHistoryState = window.history.state as
       | (Record<string, unknown> & { canalMixCategoryEntry?: boolean })
@@ -315,6 +338,7 @@ export function CatalogBrowser({
 
     const url = new URL(window.location.href);
     url.searchParams.delete("categoria");
+    url.searchParams.delete("favoritos");
     url.searchParams.delete("foco");
     window.history.replaceState(currentHistoryState, "", url.pathname + url.search + url.hash);
     setCategorySlug(null);
@@ -324,6 +348,7 @@ export function CatalogBrowser({
   function selectCategory(slug: string) {
     const url = new URL(window.location.href);
     url.searchParams.set("categoria", slug);
+    url.searchParams.delete("favoritos");
     url.searchParams.delete("foco");
 
     const currentHistoryState =
@@ -338,6 +363,31 @@ export function CatalogBrowser({
     );
     setLastCategorySlug(slug);
     setCategorySlug(slug);
+    setFavoritesOpen(false);
+    setFocusSlug(null);
+    setQuery("");
+  }
+
+  function openFavorites() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("categoria");
+    url.searchParams.delete("foco");
+    url.searchParams.delete("busca");
+    url.searchParams.set("favoritos", "1");
+
+    const currentHistoryState =
+      window.history.state && typeof window.history.state === "object"
+        ? (window.history.state as Record<string, unknown>)
+        : {};
+
+    window.history.pushState(
+      { ...currentHistoryState, canalMixCategoryEntry: true },
+      "",
+      url.pathname + url.search + url.hash,
+    );
+    setLastCategorySlug(null);
+    setCategorySlug(null);
+    setFavoritesOpen(true);
     setFocusSlug(null);
     setQuery("");
   }
@@ -347,7 +397,10 @@ export function CatalogBrowser({
       return;
     }
 
-    if (["Escape", "Backspace", "BrowserBack", "GoBack"].includes(event.key) && categorySlug) {
+    if (
+      ["Escape", "Backspace", "BrowserBack", "GoBack"].includes(event.key)
+      && (categorySlug || favoritesOpen)
+    ) {
       event.preventDefault();
       returnToCategories();
       return;
@@ -396,7 +449,9 @@ export function CatalogBrowser({
   }
 
   const showSearchResults = query.trim().length > 0;
-  const showCategories = !selectedCategory && !showSearchResults;
+  const showFavorites = favoritesOpen && !selectedCategory;
+  const showCategories = !selectedCategory && !showSearchResults && !showFavorites;
+  const visibleChannels = showFavorites ? matchingFavoriteChannels : matchingChannels;
 
   return (
     <main
@@ -405,8 +460,15 @@ export function CatalogBrowser({
       ref={catalogRef}
     >
       <section className="catalog__intro">
-        {selectedCategory ? (
-          <button className="back-link" onClick={returnToCategories} type="button">
+        {selectedCategory || showFavorites ? (
+          <button
+            className="back-link"
+            data-catalog-card={showFavorites ? "" : undefined}
+            data-list-section={showFavorites ? "favorites" : undefined}
+            data-slug={showFavorites ? "back-to-categories" : undefined}
+            onClick={returnToCategories}
+            type="button"
+          >
             <ArrowLeft aria-hidden="true" size={19} />
             <span>Categorias</span>
           </button>
@@ -417,12 +479,16 @@ export function CatalogBrowser({
         )}
         <h1>
           {selectedCategory?.name ??
-            (showSearchResults ? "Resultados da busca" : "Encontre seu próximo canal")}
+            (showFavorites
+              ? "Meus canais"
+              : showSearchResults ? "Resultados da busca" : "Encontre seu próximo canal")}
         </h1>
         <p className="catalog__lead">
           {selectedCategory
             ? "Escolha um canal para assistir."
-            : "Explore canais da internet em categorias feitas para você."}
+            : showFavorites
+              ? "Seus canais favoritos, reunidos em um só lugar."
+              : "Explore canais da internet em categorias feitas para você."}
         </p>
       </section>
 
@@ -433,7 +499,9 @@ export function CatalogBrowser({
           type="search"
           value={query}
           onChange={(event) => setQuery(event.currentTarget.value)}
-          placeholder={selectedCategory ? "Buscar nesta categoria" : "Buscar por nome do canal"}
+          placeholder={selectedCategory
+            ? "Buscar nesta categoria"
+            : showFavorites ? "Buscar nos meus canais" : "Buscar por nome do canal"}
           autoComplete="off"
         />
         {query && (
@@ -459,46 +527,45 @@ export function CatalogBrowser({
         </p>
       )}
 
-      {showCategories && (
-        <>
-          <section aria-labelledby="my-channels-title" className="channel-library-section">
-            <div className="channel-library-section__heading">
-              <h2 id="my-channels-title">Meus canais</h2>
-            </div>
-            {favoriteChannels.length > 0 ? (
-              <div aria-label="Meus canais" className="channel-grid">
-                {favoriteChannels.map((channel) => (
-                  <ChannelCard
-                    categorySlug={null}
-                    channel={channel}
-                    key={channel.id}
-                    mode={mode}
-                    query=""
-                    section="favorites"
-                  />
-                ))}
-              </div>
-            ) : (
-              <p className="channel-library-section__empty">
-                Favorite um canal para encontrá-lo aqui.
-              </p>
-            )}
-          </section>
-          <PublicGameSchedule
-            channels={channels}
-            games={games}
-            mode={mode}
-            previewCount={5}
-          />
-        </>
-      )}
-
       {showCategories ? (
         <section aria-labelledby="categories-title" className="catalog-categories-section">
           <div className="channel-library-section__heading">
             <h2 id="categories-title">Categorias</h2>
           </div>
           <div className="category-grid">
+            <Link
+              className="category-card"
+              data-catalog-card
+              data-list-section="categories"
+              data-slug="games"
+              href={mode === "tv" ? "/grade?from=tv" : "/grade"}
+            >
+              <span className="category-card__icon"><CalendarDays aria-hidden="true" size={27} strokeWidth={1.8} /></span>
+              <span className="category-card__copy">
+                <span className="category-card__name">Grade de jogos</span>
+                <span className="category-card__count">
+                  {games.length === 1 ? "1 jogo" : `${games.length} jogos`}
+                </span>
+              </span>
+              <ArrowRight aria-hidden="true" className="category-card__arrow" size={19} />
+            </Link>
+            <button
+              className="category-card"
+              data-catalog-card
+              data-list-section="categories"
+              data-slug="favorites"
+              onClick={openFavorites}
+              type="button"
+            >
+              <span className="category-card__icon"><Heart aria-hidden="true" size={27} strokeWidth={1.8} /></span>
+              <span className="category-card__copy">
+                <span className="category-card__name">Meus Canais</span>
+                <span className="category-card__count">
+                  {favoriteChannels.length === 1 ? "1 canal" : `${favoriteChannels.length} canais`}
+                </span>
+              </span>
+              <ArrowRight aria-hidden="true" className="category-card__arrow" size={19} />
+            </button>
             {categories.map((category) => {
               const Icon = getCategoryIcon(category.slug);
               const count = channels.filter((channel) => channel.categorySlug === category.slug).length;
@@ -525,29 +592,37 @@ export function CatalogBrowser({
         </section>
       ) : (
         <section
-          aria-label={selectedCategory ? selectedCategory.name : "Canais encontrados"}
+          aria-label={selectedCategory?.name ?? (showFavorites ? "Meus canais" : "Canais encontrados")}
           className="channel-grid"
         >
-          {matchingChannels.map((channel) => (
+          {visibleChannels.map((channel) => (
             <ChannelCard
-              categorySlug={categorySlug}
+              categorySlug={showFavorites ? null : categorySlug}
               channel={channel}
               key={channel.id}
               mode={mode}
               query={query}
-              section="catalog"
+              section={showFavorites ? "favorites" : "catalog"}
             />
           ))}
-          {matchingChannels.length === 0 && (
+          {visibleChannels.length === 0 && (
             <div className="empty-state">
               <span className="empty-state__icon" aria-hidden="true"><Search size={25} /></span>
-              <h2>{channels.length === 0 ? "Ainda não há canais publicados" : "Nenhum canal encontrado"}</h2>
+              <h2>
+                {showFavorites
+                  ? favoriteChannels.length === 0 ? "Você ainda não tem canais favoritos" : "Nenhum favorito encontrado"
+                  : channels.length === 0 ? "Ainda não há canais publicados" : "Nenhum canal encontrado"}
+              </h2>
               <p>
-                {channels.length === 0
-                  ? "Quando novos canais forem publicados, eles aparecerão aqui."
-                  : "Tente outra busca ou volte para escolher uma categoria."}
+                {showFavorites
+                  ? favoriteChannels.length === 0
+                    ? "Favorite um canal para encontrá-lo aqui."
+                    : "Tente outra busca ou volte para ver seus canais favoritos."
+                  : channels.length === 0
+                    ? "Quando novos canais forem publicados, eles aparecerão aqui."
+                    : "Tente outra busca ou volte para escolher uma categoria."}
               </p>
-              {selectedCategory && (
+              {(selectedCategory || showFavorites) && (
                 <button className="text-button" onClick={returnToCategories} type="button">
                   Voltar às categorias
                 </button>
