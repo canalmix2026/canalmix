@@ -1,4 +1,15 @@
 import type { IframeHTMLAttributes, Ref } from "react";
+import {
+  DEFAULT_IFRAME_ALLOW,
+  DEFAULT_IFRAME_SANDBOX,
+} from "@/lib/channel-embed-sources";
+
+const ALLOWED_IFRAME_PERMISSIONS = new Set([
+  "autoplay",
+  "encrypted-media",
+  "picture-in-picture",
+  "fullscreen",
+]);
 
 type EmbedFrameProps = {
   src: string;
@@ -14,20 +25,30 @@ type EmbedFrameProps = {
 export function EmbedFrame({
   src,
   title,
-  allow = "autoplay; encrypted-media; picture-in-picture; fullscreen",
-  allowFullScreen = true,
+  allow,
+  allowFullScreen,
   frameRef,
   ...attributes
 }: EmbedFrameProps) {
   const safeAttributes = { ...attributes } as IframeHTMLAttributes<HTMLIFrameElement>;
   delete safeAttributes.sandbox;
+  const fullscreenEnabled = allowFullScreen ?? true;
+  const allowPolicy = Array.from(new Set([
+    ...DEFAULT_IFRAME_ALLOW.split(";"),
+    ...(allow ?? "").split(";"),
+  ].map((permission) => permission.trim().split(/[=\s]/, 1)[0].toLowerCase())
+    .filter((permission) =>
+      ALLOWED_IFRAME_PERMISSIONS.has(permission) &&
+      (fullscreenEnabled || permission !== "fullscreen"),
+    ))).join("; ");
 
   return (
     <iframe
       ref={frameRef}
       {...safeAttributes}
-      allow={allow}
-      allowFullScreen={allowFullScreen}
+      allow={allowPolicy}
+      allowFullScreen={fullscreenEnabled}
+      sandbox={DEFAULT_IFRAME_SANDBOX}
       src={src}
       title={title}
     />

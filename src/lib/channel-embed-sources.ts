@@ -41,6 +41,10 @@ export const EMBED_SOURCE_TYPE_LABELS: Record<EmbedSourceType, string> = {
 export const DEFAULT_IFRAME_ALLOW =
   "autoplay; encrypted-media; picture-in-picture; fullscreen";
 
+// Player scripts and presentation stay available; popups and top-level navigation do not.
+export const DEFAULT_IFRAME_SANDBOX =
+  "allow-scripts allow-same-origin allow-presentation";
+
 export function getChannelEmbedSourceUrl(source: ChannelEmbedSource) {
   return "url" in source.content ? source.content.url : source.content.src;
 }

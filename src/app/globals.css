@@ -78,6 +78,24 @@ select:focus-visible {
   clip-path: inset(50%);
 }
 
+.canalmix-navigation-notice {
+  position: fixed;
+  z-index: 10000;
+  inset-inline-end: 20px;
+  bottom: 20px;
+  width: max-content;
+  max-width: min(440px, calc(100vw - 40px));
+  padding: 11px 15px;
+  border: 1px solid rgba(67, 231, 206, 0.45);
+  border-radius: 11px;
+  color: var(--white);
+  background: rgba(23, 26, 57, 0.96);
+  box-shadow: 0 10px 32px rgba(0, 0, 0, 0.32);
+  font-size: 13px;
+  line-height: 1.45;
+  pointer-events: none;
+}
+
 .site-header {
   border-bottom: 1px solid var(--line);
   background: rgba(16, 18, 51, 0.86);

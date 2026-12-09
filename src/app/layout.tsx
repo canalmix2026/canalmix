@@ -6,6 +6,7 @@ import "@fontsource/inter/400.css";
 import "@fontsource/inter/500.css";
 import "@fontsource/inter/600.css";
 import "./globals.css";
+import { CanalMixPlayerProtection } from "@/components/canalmix-player-protection";
 
 export const metadata: Metadata = {
   title: "CanalMix | Canais da internet em um só lugar",
@@ -20,7 +21,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" data-scroll-behavior="smooth">
-      <body>{children}</body>
+      <body>
+        <CanalMixPlayerProtection />
+        {children}
+      </body>
     </html>
   );
 }
