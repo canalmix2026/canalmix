@@ -306,13 +306,7 @@ export function parseEmbedIframeCode(input: string): ParsedEmbedIframe | null {
   }
 
   const rawAllowFullscreen = attributes.get("allowfullscreen");
-  if (
-    rawAllowFullscreen !== undefined &&
-    rawAllowFullscreen !== null &&
-    !["", "true", "allowfullscreen"].includes(rawAllowFullscreen.toLowerCase())
-  ) {
-    return null;
-  }
+  // allowfullscreen is a boolean HTML attribute; its string value is ignored.
 
   return {
     src,
