@@ -10,6 +10,13 @@ function skipWhitespace(value: string, start: number) {
   return index;
 }
 
+function normalizeIframeInput(value: string) {
+  return value
+    .trim()
+    .replace(/\\(?=<\/?iframe\b)/gi, "")
+    .replace(/\bhttps\\:\/\//gi, "https://");
+}
+
 function decodeAttributeEntities(value: string): string | null {
   let invalidEntity = false;
   const decoded = value.replace(
@@ -54,7 +61,7 @@ export function extractEmbedIframeSrc(input: string): string | null {
     return null;
   }
 
-  const code = input.trim();
+  const code = normalizeIframeInput(input);
   let index = skipWhitespace(code, 0);
   if (code[index] !== "<") {
     return null;
@@ -188,11 +195,11 @@ export type ParsedEmbedIframe = {
   allowFullscreen: boolean;
 };
 
-/** Parses one inert iframe snippet and keeps only safe iframe presentation attributes. */
+/** Parses an iframe snippet without rendering its markup and retains only supported hints. */
 export function parseEmbedIframeCode(input: string): ParsedEmbedIframe | null {
   if (!input || input.length > MAX_EMBED_CODE_LENGTH) return null;
 
-  const code = input.trim();
+  const code = normalizeIframeInput(input);
   let index = skipWhitespace(code, 0);
   if (code[index] !== "<") return null;
 
@@ -234,9 +241,6 @@ export function parseEmbedIframeCode(input: string): ParsedEmbedIframe | null {
     if (index === attributeStart) return null;
 
     const name = code.slice(attributeStart, index).toLowerCase();
-    if (!new Set(["src", "title", "allow", "allowfullscreen"]).has(name)) {
-      return null;
-    }
     if (attributes.has(name)) return null;
 
     index = skipWhitespace(code, index);
@@ -262,23 +266,19 @@ export function parseEmbedIframeCode(input: string): ParsedEmbedIframe | null {
       }
     }
 
-    if (name !== "allowfullscreen" && value === null) return null;
     attributes.set(name, value);
   }
 
   if (!openingTagClosed) return null;
   if (!selfClosing) {
-    const closingTagStart = code.toLowerCase().indexOf("</iframe", index);
-    if (
-      closingTagStart < 0 ||
-      code.slice(index, closingTagStart).trim() !== "" ||
-      !/[\s>]/.test(code[closingTagStart + 8] ?? "")
-    ) {
-      return null;
-    }
-    index = skipWhitespace(code, closingTagStart + 8);
-    if (code[index] !== ">") return null;
-    index += 1;
+    // Providers commonly include width, height, frameborder, loading,
+    // referrerpolicy, and fallback markup. The snippet is never rendered;
+    // only src/title/allow/allowfullscreen are retained below.
+    const closingTag = /<\/iframe\s*>/ig;
+    closingTag.lastIndex = index;
+    const match = closingTag.exec(code);
+    if (!match) return null;
+    index = match.index + match[0].length;
   }
   if (skipWhitespace(code, index) !== code.length) return null;
 

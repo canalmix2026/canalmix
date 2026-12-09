@@ -802,7 +802,7 @@ export async function saveChannelAction(
       if (!iframe) {
         return {
           success: false,
-          message: `O iframe da opção ${sources.length + 1} é inválido. Use somente src, title, allow e allowfullscreen, com src HTTP ou HTTPS.`,
+          message: `O iframe da opção ${sources.length + 1} é inválido. Informe um código iframe com src HTTPS válido; os demais atributos serão ignorados.`,
         };
       }
       sourceUrl = iframe.src;

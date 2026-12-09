@@ -219,7 +219,7 @@ function ChannelForm({
     const url = source.type === "iframe-code" ? iframe?.src ?? "" : source.url;
     if (!url) {
       setPreviewError(source.type === "iframe-code"
-        ? "Cole um iframe válido com src HTTP ou HTTPS na opção " + (index + 1) + "."
+        ? "Cole um iframe válido com src HTTPS na opção " + (index + 1) + "."
         : "Informe uma URL HTTP ou HTTPS válida na opção " + (index + 1) + ".");
       setPreview(null);
       return;
