@@ -93,7 +93,9 @@ function mapChannelCastSettings(
   }
 
   return {
-    enabled: typeof settings.enabled === "boolean" ? settings.enabled : fallback.enabled,
+    enabled: typeof settings.enabled === "boolean"
+      ? settings.enabled
+      : fallback.enabled,
     mediaUrl,
     contentType: castContentTypes.includes(
       settings.contentType as (typeof castContentTypes)[number],
@@ -128,7 +130,10 @@ function mapChannels(
         : {};
       const sourcesWithCast = sourcePairs.map((source) => ({
         ...source,
-        cast: mapChannelCastSettings(source.type, storedCastSettings[source.id]),
+        cast: mapChannelCastSettings(
+          source.type,
+          storedCastSettings[source.id],
+        ),
       }));
       const availableSources = includeHiddenSources
         ? sourcesWithCast

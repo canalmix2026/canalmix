@@ -1,19 +1,20 @@
 BEGIN;
-SELECT plan(9);
+SELECT plan(10);
 
 UPDATE public.pix_donation_settings
 SET pix_key = 'canalmix@example.test',
     receiver_name = 'CANALMIX',
+    receiver_city = 'BRASILIA',
     is_active = true
 WHERE id = true;
 
-SELECT ok(NOT EXISTS (
+SELECT ok(EXISTS (
   SELECT 1
   FROM information_schema.columns
   WHERE table_schema = 'public'
     AND table_name = 'pix_donation_settings'
     AND column_name = 'receiver_city'
-), 'configuração não contém campo de cidade do recebedor');
+), 'configuração inclui campo de cidade do recebedor');
 
 SET LOCAL ROLE anon;
 SELECT ok(has_table_privilege('anon', 'public.pix_donation_settings', 'select'), 'visitantes podem consultar a configuração pública');
@@ -21,6 +22,12 @@ SELECT ok(NOT has_table_privilege('anon', 'public.pix_donation_settings', 'updat
 SELECT ok(NOT has_table_privilege('anon', 'public.pix_donation_settings', 'insert'), 'visitantes não podem criar configuração');
 SELECT is((SELECT count(*)::integer FROM public.pix_donation_settings WHERE id = true), 1, 'visitantes só recebem a configuração ativa e completa');
 RESET ROLE;
+
+UPDATE public.pix_donation_settings SET receiver_city = '' WHERE id = true;
+SET LOCAL ROLE anon;
+SELECT is((SELECT count(*)::integer FROM public.pix_donation_settings WHERE id = true), 0, 'visitantes não recebem configuração sem cidade');
+RESET ROLE;
+UPDATE public.pix_donation_settings SET receiver_city = 'BRASILIA' WHERE id = true;
 
 UPDATE public.pix_donation_settings SET is_active = false WHERE id = true;
 SET LOCAL ROLE anon;

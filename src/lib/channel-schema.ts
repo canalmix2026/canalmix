@@ -32,6 +32,33 @@ export function normalizeSafeHttpUrl(value: string) {
   }
 }
 
+export function normalizeExternalPageUrl(value: string) {
+  const originalUrl = value.trim();
+  if (
+    originalUrl.length === 0 ||
+    originalUrl.length > 2048 ||
+    !/^https?:\/\//i.test(originalUrl) ||
+    /[\s\u0000-\u001f\u007f]/.test(originalUrl)
+  ) {
+    return null;
+  }
+
+  try {
+    const url = new URL(originalUrl);
+    if (
+      (url.protocol !== "http:" && url.protocol !== "https:") ||
+      !url.hostname ||
+      url.username.length > 0 ||
+      url.password.length > 0
+    ) {
+      return null;
+    }
+    return originalUrl;
+  } catch {
+    return null;
+  }
+}
+
 export function isSafeHttpUrl(value: string) {
   return normalizeSafeHttpUrl(value) !== null;
 }
@@ -40,7 +67,9 @@ export function normalizeChannelSourceUrl(
   value: string,
   sourceType: EmbedSourceType,
 ) {
-  const normalized = normalizeSafeHttpUrl(value);
+  const normalized = sourceType === "external-page"
+    ? normalizeExternalPageUrl(value)
+    : normalizeSafeHttpUrl(value);
   if (!normalized) {
     return null;
   }

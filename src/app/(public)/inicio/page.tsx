@@ -1,4 +1,4 @@
-﻿import { CatalogBrowser } from "@/components/catalog-browser";
+import { CatalogBrowser } from "@/components/catalog-browser";
 import { SiteHeader } from "@/components/site-header";
 import { getPublishedCatalog } from "@/lib/channels";
 import { getPublishedGameSchedule } from "@/lib/games";
@@ -9,7 +9,7 @@ type HomePageProps = {
   searchParams: Promise<{ categoria?: string; foco?: string; busca?: string; favoritos?: string }>;
 };
 
-export default async function HomePage({ searchParams }: HomePageProps) {
+export default async function CatalogHomePage({ searchParams }: HomePageProps) {
   const [catalog, schedule, params] = await Promise.all([
     getPublishedCatalog(),
     getPublishedGameSchedule(),

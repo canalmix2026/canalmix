@@ -540,7 +540,7 @@ select:focus-visible {
 
 .text-button {
   min-height: 44px;
-  margin-top: 18px;
+  margin-top: 11px;
   padding: 0 16px;
   border: 1px solid rgba(67, 231, 206, 0.55);
   border-radius: 10px;
@@ -568,7 +568,7 @@ select:focus-visible {
 
 .catalog-footer {
   margin-top: 72px;
-  padding-top: 18px;
+  padding-top: 11px;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -640,7 +640,7 @@ select:focus-visible {
 }
 
 .about-page__content .about-page__section p + p {
-  margin-top: 14px;
+  margin-top: 11px;
 }
 
 @media (max-width: 760px) {
@@ -654,7 +654,7 @@ select:focus-visible {
   }
 
   .about-page__content {
-    margin-top: 18px;
+    margin-top: 11px;
     padding: 22px 18px;
   }
 }
@@ -755,19 +755,6 @@ select:focus-visible {
   box-shadow: 0 20px 60px rgba(3, 5, 28, 0.28);
 }
 
-.channel-player:fullscreen {
-  width: 100vw;
-  height: 100vh;
-  max-width: 100vw;
-  max-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: #050615;
-}
-
 .channel-player__controls {
   padding: 12px;
   display: flex;
@@ -802,6 +789,8 @@ select:focus-visible {
   background: rgba(16, 18, 51, 0.42);
   font-weight: 650;
   cursor: pointer;
+  text-decoration: none;
+  font-family: inherit;
 }
 
 .channel-player__option[aria-pressed="true"] {
@@ -815,9 +804,72 @@ select:focus-visible {
   outline-offset: 3px;
 }
 
+.channel-player__option[data-external="true"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.channel-player__option[data-external="true"]::after {
+  content: "↗ Externo";
+  color: var(--aqua);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.channel-player__external-notice {
+  flex: 1 0 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid rgba(69, 231, 217, 0.35);
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.channel-player__external-notice p {
+  margin: 0;
+}
+
+.channel-player__external-notice a,
+.channel-player__external-placeholder a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  color: var(--aqua);
+  font-weight: 750;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.channel-player__external-placeholder {
+  width: 100%;
+  height: 100%;
+  min-height: 220px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.channel-player__external-placeholder p {
+  max-width: 620px;
+  margin: 0;
+}
+
 .channel-player__refresh,
 .channel-player__report,
-.channel-player__fullscreen,
+.channel-player__mute,
 .channel-player__airplay,
 .channel-player__cast,
 .channel-player__cast-control {
@@ -836,7 +888,7 @@ select:focus-visible {
 
 .channel-player__refresh:hover,
 .channel-player__report:hover,
-.channel-player__fullscreen:hover,
+.channel-player__mute:hover,
 .channel-player__airplay:hover,
 .channel-player__cast:hover:not(:disabled),
 .channel-player__cast-control:hover:not(:disabled) {
@@ -846,7 +898,7 @@ select:focus-visible {
 
 .channel-player__refresh:focus-visible,
 .channel-player__report:focus-visible,
-.channel-player__fullscreen:focus-visible,
+.channel-player__mute:focus-visible,
 .channel-player__airplay:focus-visible,
 .channel-player__cast:focus-visible,
 .channel-player__cast-control:focus-visible {
@@ -854,26 +906,9 @@ select:focus-visible {
   outline-offset: 3px;
 }
 
-.channel-player__stage {
-  width: 100%;
-  max-height: 664px;
-  aspect-ratio: 16 / 9;
-  position: relative;
-  overflow: hidden;
-  background: #050615;
-}
-
 .channel-player__airplay {
   cursor: pointer;
   font: inherit;
-}
-
-.channel-player__airplay-status {
-  flex: 1 0 100%;
-  margin: 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
 }
 
 .channel-player__cast-wrap {
@@ -972,6 +1007,23 @@ select:focus-visible {
   cursor: pointer;
 }
 
+.channel-player__airplay-status {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.channel-player__stage {
+  width: 100%;
+  max-height: 664px;
+  aspect-ratio: 16 / 9;
+  position: relative;
+  overflow: hidden;
+  background: #050615;
+}
+
 .channel-player__remote-placeholder {
   width: 100%;
   height: 100%;
@@ -988,13 +1040,6 @@ select:focus-visible {
 
 .channel-player__remote-placeholder p {
   margin: 0;
-}
-
-.channel-player:fullscreen .channel-player__stage {
-  flex: 1 1 0;
-  min-height: 0;
-  max-height: none;
-  aspect-ratio: auto;
 }
 
 .channel-player__frame {
@@ -1029,15 +1074,16 @@ select:focus-visible {
   border: 0;
   background: #050615;
 }
-
-.channel-player:fullscreen .channel-player__video,
-.channel-player:fullscreen .channel-player__frame {
-  width: 100%;
-  height: 100%;
-  max-height: 100%;
+.channel-player__frame:fullscreen,
+.channel-player__video:fullscreen {
+  width: 100vw;
+  height: 100vh;
+  max-width: 100vw;
+  max-height: 100vh;
   aspect-ratio: auto;
   object-fit: contain;
 }
+
 
 .channel-player__hls-error,
 .channel-player__dash-error,
@@ -1074,16 +1120,6 @@ select:focus-visible {
   text-underline-offset: 3px;
 }
 
-.channel-player__frame:fullscreen,
-.channel-player__video:fullscreen {
-  width: 100vw;
-  height: 100vh;
-  max-width: 100vw;
-  max-height: 100vh;
-  aspect-ratio: auto;
-  object-fit: contain;
-}
-
 .channel-player__notice {
   margin: 0;
   padding: 16px 20px;
@@ -1098,18 +1134,6 @@ select:focus-visible {
   border-top: 1px solid rgba(255, 185, 193, 0.35);
   color: #ffd5da;
   background: rgba(91, 20, 33, 0.45);
-  font-size: 14px;
-}
-
-.channel-player:fullscreen .channel-player__notice {
-  display: none;
-}
-
-.channel-player__fullscreen-error {
-  margin: 0;
-  padding: 10px 16px;
-  color: #ffb9c1;
-  background: rgba(5, 6, 21, 0.92);
   font-size: 14px;
 }
 
@@ -1947,6 +1971,91 @@ select:focus-visible {
   flex: 1 1 240px;
 }
 
+.channel-form__cast-settings {
+  min-width: 0;
+  margin: 5px 0 0;
+  padding: 11px 12px;
+  display: grid;
+  gap: 9px;
+  border: 1px solid rgba(195, 200, 226, 0.22);
+  border-radius: 10px;
+  background: rgba(9, 11, 35, 0.28);
+}
+
+.channel-form__cast-settings legend {
+  padding: 0 6px;
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 750;
+}
+
+.channel-form__cast-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.channel-form__cast-toggle input {
+  width: 18px;
+  height: 18px;
+  accent-color: #bf43ff;
+}
+
+.channel-form__cast-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.channel-form__cast-fields label {
+  min-width: 0;
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.channel-form__cast-fields label:first-child {
+  grid-column: 1 / -1;
+}
+
+.channel-form__cast-fields input,
+.channel-form__cast-fields select {
+  width: 100%;
+  min-height: 38px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid rgba(195, 200, 226, 0.42);
+  border-radius: 8px;
+  color: var(--white);
+  background: rgba(16, 18, 51, 0.6);
+  font: inherit;
+  font-size: 13px;
+}
+
+@media (max-width: 640px) {
+  .channel-form__cast-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .channel-form__cast-fields label:first-child {
+    grid-column: auto;
+  }
+
+  .channel-player__cast-timeline {
+    flex: 1 1 100%;
+  }
+
+  .channel-player__cast-timeline input {
+    width: auto;
+    flex: 1;
+  }
+}
+
 .channel-form__embed-code {
   width: 100%;
   min-width: 0;
@@ -2127,7 +2236,7 @@ select:focus-visible {
 
 .channel-form__footer {
   margin-top: 10px;
-  padding-top: 18px;
+  padding-top: 11px;
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -2414,7 +2523,7 @@ select:focus-visible {
 
   .admin-page {
     width: min(100% - 28px, 1680px);
-    padding-top: 18px;
+    padding-top: 11px;
   }
 
   .admin-header {
@@ -3968,6 +4077,8 @@ select:focus-visible {
   font-size: 12px;
   font-weight: 750;
   text-align: center;
+  text-decoration: none;
+  gap: 6px;
   overflow-wrap: anywhere;
 }
 
@@ -4153,9 +4264,12 @@ select:focus-visible {
   grid-template-columns: minmax(150px, 0.85fr) minmax(190px, 1.1fr) minmax(190px, 1.2fr) minmax(96px, auto) 36px;
 }
 
-.game-form__youtube-field {
+.game-form__youtube-fields {
   grid-column: 1 / -1;
   grid-row: 2;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .game-form__primary-field {
@@ -4310,9 +4424,10 @@ select:focus-visible {
     grid-column: 1;
   }
 
-  .game-form__youtube-field {
+  .game-form__youtube-fields {
     grid-column: 1 / -1;
     grid-row: auto;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .game-form__primary-field {
@@ -4331,6 +4446,41 @@ select:focus-visible {
   width: min(100%, 1488px);
   min-height: 100vh;
   margin: 0 auto;
+}
+
+.public-site-layout--landing {
+  width: 100%;
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  display: block;
+}
+
+.public-site-layout--landing .public-site-layout__main {
+  width: 100%;
+  min-height: 100vh;
+}
+
+.public-site-layout--landing.public-site-layout--donation-open {
+  display: block;
+}
+
+.public-site-layout--landing .pix-donation-launcher { display: none; }
+
+.public-site-layout--tv {
+  width: 100%;
+  max-width: none;
+  min-height: 100dvh;
+  margin: 0;
+}
+
+.public-site-layout--tv .public-site-layout__main {
+  width: 100%;
+  min-height: 100dvh;
+}
+
+.public-site-layout--tv.public-site-layout--donation-open {
+  display: block;
 }
 
 .public-site-layout--donation-open {
@@ -4631,10 +4781,11 @@ select:focus-visible {
   background: #fff;
 }
 
-.pix-qr-code svg {
-  max-width: 100%;
+.pix-qr-code canvas {
+  width: min(100%, 288px);
   height: auto;
   display: block;
+  image-rendering: pixelated;
 }
 
 .pix-tv__copy-label,
@@ -5044,721 +5195,6 @@ select:focus-visible {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-
-@media (max-width: 380px) {
-  .pix-tv__screen-header h2 {
-    font-size: 16px;
-  }
-
-  .pix-tv__screen-header {
-    gap: 4px;
-    padding-inline: 8px;
-  }
-
-  .pix-tv__hide {
-    min-height: 31px;
-    padding-inline: 6px;
-    font-size: 11px;
-  }
-
-  .pix-tv__hide svg {
-    display: none;
-  }
-}
-
-@media (max-width: 760px) {
-  .public-site-layout .pix-donation-aside {
-    top: 50vh;
-    top: 50dvh;
-    right: auto;
-    bottom: auto;
-    left: 50%;
-    transform: translate(-50%, -50%);
-  }
-}
-
-@media (max-width: 760px) {
-  .public-site-layout .pix-donation-launcher {
-    top: 50vh;
-    top: 50dvh;
-    right: 0;
-    bottom: auto;
-    transform: translateY(-50%);
-  }
-
-  .public-site-layout .pix-donation-launcher:hover {
-    transform: translateY(calc(-50% - 1px));
-  }
-}
-
-/* Full-screen IPTV layout, scoped to /tv and using the existing CanalMix identity. */
-.tv-iptv {
-  width: 100%;
-  height: 100vh;
-  height: 100dvh;
-  min-height: 0;
-  margin: 0;
-  padding: clamp(14px, 2vh, 24px) clamp(16px, 2vw, 34px) clamp(10px, 1.5vh, 18px);
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: clamp(12px, 1.6vh, 20px);
-  overflow: hidden;
-  background: var(--night);
-}
-
-.tv-iptv__workspace {
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(280px, clamp(300px, 25vw, 420px)) minmax(0, 1fr);
-  gap: clamp(16px, 1.8vw, 30px);
-}
-
-.tv-iptv__sidebar {
-  min-width: 0;
-  min-height: 0;
-  padding-right: clamp(12px, 1.4vw, 22px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border-right: 1px solid var(--line);
-}
-
-.tv-iptv__sidebar-top {
-  min-height: 68px;
-  margin-bottom: clamp(12px, 2vh, 24px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.tv-iptv__sidebar-top .brand {
-  min-width: 0;
-  gap: 7px;
-}
-
-.tv-iptv__sidebar-top .brand__symbol {
-  width: 44px;
-  height: 38px;
-}
-
-.tv-iptv__sidebar-top .brand__screen {
-  width: 36px;
-  height: 30px;
-  border-radius: 9px;
-}
-
-.tv-iptv__sidebar-top .brand__screen--front svg {
-  width: 18px;
-  height: 18px;
-}
-
-.tv-iptv__sidebar-top .brand__wordmark {
-  font-size: clamp(22px, 2vw, 30px);
-  letter-spacing: -1.2px;
-}
-
-.tv-iptv__exit {
-  min-height: 40px;
-  padding: 0 10px;
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  color: var(--muted);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.tv-iptv__exit:hover,
-.tv-iptv__exit:focus-visible,
-.tv-iptv__exit--focused {
-  border-color: var(--aqua);
-  color: var(--aqua);
-}
-
-.tv-iptv__back {
-  min-height: 52px;
-  margin: 0 0 clamp(12px, 2vh, 22px);
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  color: var(--white);
-  background: var(--surface);
-  font-family: var(--font-title);
-  font-size: clamp(14px, 1.15vw, 17px);
-  font-weight: 700;
-  text-align: left;
-  text-transform: uppercase;
-}
-
-.tv-iptv__back:hover,
-.tv-iptv__back:focus {
-  border-color: var(--aqua);
-  color: var(--night);
-  background: var(--aqua);
-}
-
-.tv-iptv__sidebar-heading {
-  margin: 0 0 8px;
-  padding: 0 0 0 14px;
-  position: relative;
-}
-
-.tv-iptv__sidebar-heading::before {
-  width: 4px;
-  position: absolute;
-  inset: 3px auto 3px 0;
-  border-radius: 5px;
-  background: var(--aqua);
-  content: "";
-}
-
-.tv-iptv__sidebar-heading h1 {
-  margin: 0;
-  color: var(--white);
-  font-family: var(--font-title);
-  font-size: clamp(20px, 1.8vw, 28px);
-  font-weight: 800;
-  line-height: 1.25;
-}
-
-.tv-iptv__status {
-  margin: 0;
-  padding: 10px 0;
-  color: var(--muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.tv-iptv__list {
-  min-height: 0;
-  padding: 8px 6px 8px 0;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 7px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-color: rgba(67, 231, 206, 0.45) transparent;
-  scrollbar-width: thin;
-}
-
-.tv-iptv__item {
-  width: 100%;
-  min-height: 58px;
-  padding: 9px 12px;
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border: 1px solid transparent;
-  border-radius: 11px;
-  color: var(--white);
-  background: rgba(28, 32, 67, 0.64);
-  font-family: var(--font-body);
-  font-size: clamp(15px, 1.2vw, 19px);
-  font-weight: 650;
-  line-height: 1.3;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
-}
-
-.tv-iptv__item:hover {
-  border-color: rgba(67, 231, 206, 0.6);
-  background: var(--surface);
-}
-
-.tv-iptv__item:focus,
-.tv-iptv__item--focused,
-.tv-iptv__back:focus {
-  outline: 3px solid var(--aqua);
-  outline-offset: 1px;
-  border-color: var(--aqua);
-  color: var(--night);
-  background: var(--aqua);
-  box-shadow: 0 0 0 5px rgba(67, 231, 206, 0.16);
-}
-
-.tv-iptv__item-copy {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.tv-iptv__item-subtitle {
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.tv-iptv__item:focus .tv-iptv__item-subtitle,
-.tv-iptv__item--focused .tv-iptv__item-subtitle {
-  color: rgba(7, 20, 33, 0.78);
-}
-
-.tv-iptv__option {
-  justify-content: flex-start;
-}
-
-.tv-iptv__channel-image,
-.tv-iptv__channel-icon {
-  width: 40px;
-  height: 40px;
-  flex: 0 0 40px;
-  border-radius: 9px;
-  object-fit: contain;
-}
-
-.tv-iptv__channel-image {
-  padding: 3px;
-  background: rgba(16, 18, 51, 0.6);
-}
-
-.tv-iptv__channel-icon {
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  background: var(--surface-raised);
-}
-
-.tv-iptv__item:focus .tv-iptv__channel-icon,
-.tv-iptv__item--focused .tv-iptv__channel-icon {
-  color: var(--night);
-  background: rgba(16, 18, 51, 0.12);
-}
-
-.tv-iptv__option-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.tv-iptv__playing-label {
-  margin-left: auto;
-  padding: 3px 7px;
-  flex: 0 0 auto;
-  border: 1px solid rgba(67, 231, 206, 0.4);
-  border-radius: 999px;
-  color: var(--aqua);
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.tv-iptv__item:focus .tv-iptv__playing-label,
-.tv-iptv__item--focused .tv-iptv__playing-label {
-  border-color: rgba(7, 20, 33, 0.3);
-  color: var(--night);
-}
-
-.tv-iptv__empty-list {
-  margin: auto 0;
-  padding: 18px 10px;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.6;
-  text-align: center;
-}
-
-.tv-iptv__main {
-  min-width: 0;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 9px;
-}
-
-.tv-iptv__video-stage {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  min-width: 0;
-  min-height: 0;
-  max-height: 100%;
-  flex: 0 1 auto;
-  position: relative;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 13px;
-  background: #050615;
-  box-shadow: 0 18px 50px rgba(3, 5, 28, 0.32);
-}
-
-.tv-iptv .channel-player {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-
-.tv-iptv .channel-player__controls,
-.tv-iptv .channel-player__notice {
-  display: none;
-}
-
-.tv-iptv .channel-player__stage {
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  aspect-ratio: auto;
-  background: #050615;
-}
-
-.tv-iptv .channel-player__frame,
-.tv-iptv .channel-player__video {
-  width: 100%;
-  height: 100%;
-  max-height: none;
-  aspect-ratio: auto;
-  object-fit: contain;
-}
-
-.tv-iptv__live-badge {
-  position: absolute;
-  top: clamp(12px, 1.6vw, 24px);
-  right: clamp(12px, 1.6vw, 24px);
-  padding: 6px 12px;
-  border-radius: 8px;
-  color: var(--night);
-  background: var(--aqua);
-  font-family: var(--font-title);
-  font-size: clamp(13px, 1.15vw, 17px);
-  font-weight: 800;
-  letter-spacing: 0.03em;
-}
-
-.tv-iptv__empty-player {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  padding: 24px;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  background:
-    radial-gradient(ellipse at center, rgba(52, 57, 105, 0.4), transparent 62%),
-    #050615;
-  text-align: center;
-}
-
-.tv-iptv__empty-player p {
-  margin: 0 0 8px;
-  color: var(--white);
-  font-family: var(--font-title);
-  font-size: clamp(20px, 2.2vw, 28px);
-}
-
-.tv-iptv__empty-player span {
-  font-size: 16px;
-  line-height: 1.6;
-}
-
-.tv-iptv__now-playing {
-  min-height: 30px;
-  margin: 0;
-  color: var(--muted);
-  font-size: clamp(14px, 1.5vw, 21px);
-  line-height: 1.4;
-}
-
-.tv-iptv__now-playing strong {
-  color: var(--white);
-  font-family: var(--font-title);
-  font-weight: 800;
-}
-
-.tv-iptv__remote-bar {
-  min-height: 62px;
-  padding: 8px clamp(12px, 2vw, 28px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(18px, 4vw, 60px);
-  border: 1px solid rgba(121, 87, 255, 0.45);
-  border-radius: 14px;
-  background: var(--surface-soft);
-  box-shadow: 0 12px 32px rgba(3, 5, 28, 0.24);
-}
-
-.tv-iptv__hint {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--white);
-  font-size: clamp(13px, 1.4vw, 19px);
-  white-space: nowrap;
-}
-
-.tv-iptv__hint + .tv-iptv__hint {
-  padding-left: clamp(18px, 3vw, 44px);
-  border-left: 1px solid var(--line);
-}
-
-.tv-iptv__hint kbd {
-  min-width: 40px;
-  height: 34px;
-  padding: 0 8px;
-  display: inline-grid;
-  place-items: center;
-  border: 1px solid rgba(195, 200, 226, 0.45);
-  border-radius: 9px;
-  color: var(--white);
-  background: var(--surface-raised);
-  box-shadow: inset 0 1px rgba(255, 255, 255, 0.08);
-  font-family: var(--font-title);
-  font-size: 15px;
-  font-weight: 800;
-}
-
-@media (max-width: 1050px) and (min-width: 761px) {
-  .tv-iptv__workspace {
-    grid-template-columns: minmax(245px, 32vw) minmax(0, 1fr);
-    gap: 15px;
-  }
-
-  .tv-iptv__sidebar {
-    padding-right: 12px;
-  }
-
-  .tv-iptv__sidebar-top .brand__wordmark {
-    font-size: 23px;
-  }
-
-  .tv-iptv__exit span {
-    display: none;
-  }
-}
-
-@media (max-width: 760px) and (orientation: portrait) {
-  .tv-iptv {
-    min-height: 0;
-    padding: 12px;
-    gap: 10px;
-  }
-
-  .tv-iptv__workspace {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(180px, 34dvh) minmax(0, 1fr);
-    gap: 10px;
-  }
-
-  .tv-iptv__main {
-    grid-row: 1;
-    gap: 6px;
-  }
-
-  .tv-iptv__sidebar {
-    grid-row: 2;
-    padding: 8px 0 0;
-    border-top: 1px solid var(--line);
-    border-right: 0;
-  }
-
-  .tv-iptv__sidebar-top {
-    min-height: 42px;
-    margin-bottom: 8px;
-  }
-
-  .tv-iptv__sidebar-top .brand__symbol {
-    width: 36px;
-    height: 32px;
-  }
-
-  .tv-iptv__sidebar-top .brand__screen {
-    width: 30px;
-    height: 25px;
-  }
-
-  .tv-iptv__sidebar-top .brand__wordmark {
-    font-size: 22px;
-  }
-
-  .tv-iptv__exit {
-    min-height: 36px;
-    padding: 0 9px;
-    font-size: 12px;
-  }
-
-  .tv-iptv__back {
-    min-height: 42px;
-    margin-bottom: 8px;
-    font-size: 13px;
-  }
-
-  .tv-iptv__sidebar-heading {
-    margin-bottom: 5px;
-  }
-
-  .tv-iptv__sidebar-heading h1 {
-    font-size: 18px;
-  }
-
-  .tv-iptv__list {
-    padding-top: 5px;
-  }
-
-  .tv-iptv__item {
-    min-height: 48px;
-    padding: 6px 9px;
-    font-size: 15px;
-  }
-
-  .tv-iptv__channel-image,
-  .tv-iptv__channel-icon {
-    width: 34px;
-    height: 34px;
-    flex-basis: 34px;
-  }
-
-  .tv-iptv__remote-bar {
-    min-height: 50px;
-    padding: 6px 8px;
-    gap: 9px;
-  }
-
-  .tv-iptv__hint {
-    gap: 5px;
-    font-size: 12px;
-  }
-
-  .tv-iptv__hint + .tv-iptv__hint {
-    padding-left: 9px;
-  }
-
-  .tv-iptv__hint kbd {
-    min-width: 29px;
-    height: 28px;
-    padding: 0 5px;
-    font-size: 12px;
-  }
-
-  .tv-iptv__hint--player span {
-    display: none;
-  }
-}
-
-@media (max-width: 760px) and (orientation: landscape) {
-  .tv-iptv {
-    padding: 8px;
-    gap: 8px;
-  }
-
-  .tv-iptv__workspace {
-    grid-template-columns: minmax(170px, 29vw) minmax(0, 1fr);
-    gap: 8px;
-  }
-
-  .tv-iptv__sidebar {
-    padding-right: 8px;
-  }
-
-  .tv-iptv__sidebar-top {
-    min-height: 44px;
-    margin-bottom: 6px;
-  }
-
-  .tv-iptv__sidebar-top .brand {
-    gap: 4px;
-  }
-
-  .tv-iptv__sidebar-top .brand__symbol {
-    width: 32px;
-    height: 28px;
-  }
-
-  .tv-iptv__sidebar-top .brand__screen {
-    width: 28px;
-    height: 23px;
-    border-radius: 7px;
-  }
-
-  .tv-iptv__sidebar-top .brand__screen--front svg {
-    width: 14px;
-    height: 14px;
-  }
-
-  .tv-iptv__sidebar-top .brand__wordmark {
-    font-size: 19px;
-  }
-
-  .tv-iptv__exit {
-    min-height: 32px;
-    padding: 0 7px;
-  }
-
-  .tv-iptv__exit span {
-    display: none;
-  }
-
-  .tv-iptv__back {
-    min-height: 40px;
-    margin-bottom: 6px;
-    padding-inline: 9px;
-    font-size: 12px;
-  }
-
-  .tv-iptv__sidebar-heading h1 {
-    font-size: 17px;
-  }
-
-  .tv-iptv__list {
-    padding: 4px 3px 4px 0;
-    gap: 4px;
-  }
-
-  .tv-iptv__item {
-    min-height: 42px;
-    padding: 5px 7px;
-    font-size: 14px;
-  }
-
-  .tv-iptv__channel-image,
-  .tv-iptv__channel-icon {
-    width: 32px;
-    height: 32px;
-    flex-basis: 32px;
-  }
-
-  .tv-iptv__remote-bar {
-    min-height: 44px;
-    padding: 4px 6px;
-    gap: 7px;
-  }
-
-  .tv-iptv__hint {
-    gap: 5px;
-    font-size: 12px;
-  }
-
-  .tv-iptv__hint + .tv-iptv__hint {
-    padding-left: 7px;
-  }
-
-  .tv-iptv__hint kbd {
-    min-width: 28px;
-    height: 26px;
-
 
 /* CanalMix mobile app landing page */
 
@@ -6478,4 +5914,2206 @@ select:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .landing-page *, .landing-page *::before, .landing-page *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+}
+
+.admin-app-downloads__intro {
+  max-width: 840px;
+  margin: -8px 0 24px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.admin-app-downloads {
+  display: grid;
+  gap: 24px;
+}
+
+.admin-app-downloads__platform {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid rgba(195, 200, 226, 0.16);
+  border-radius: 14px;
+  background: rgba(16, 18, 51, 0.3);
+}
+
+.admin-app-downloads__heading {
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.admin-app-downloads__heading .eyebrow {
+  margin-bottom: 2px;
+}
+
+.admin-app-downloads__heading h3 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-title);
+  font-size: 22px;
+}
+
+.admin-app-downloads__heading h3 svg {
+  color: var(--aqua);
+}
+
+.admin-app-downloads__heading .secondary-button {
+  min-height: 42px;
+  padding: 0 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.admin-app-downloads__list {
+  display: grid;
+}
+
+.admin-app-download-row {
+  min-width: 0;
+  padding: 15px 2px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 15px;
+  border-top: 1px solid var(--line);
+}
+
+.admin-app-download-row__main {
+  min-width: 0;
+}
+
+.admin-app-download-row__title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-app-download-row__title h4 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: 17px;
+}
+
+.admin-app-download-row__main p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.admin-app-download-row__main p strong {
+  color: var(--white);
+  font-weight: 600;
+}
+
+.admin-app-download-row__main code {
+  max-width: 100%;
+  margin-top: 5px;
+  display: inline-block;
+  overflow: hidden;
+  color: #c6a8ee;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+
+.admin-app-download-row__actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.admin-app-downloads__empty {
+  margin: 10px 0 4px;
+  padding: 20px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  text-align: center;
+}
+
+.download-link-form {
+  padding: 24px;
+  display: grid;
+  gap: 9px;
+}
+
+.download-link-form > label:not(.download-link-form__active) {
+  margin-top: 7px;
+  color: var(--white);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.download-link-form input:not([type="checkbox"]),
+.download-link-form select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid rgba(195, 200, 226, 0.44);
+  border-radius: 9px;
+  color: var(--white);
+  background: rgba(16, 18, 51, 0.65);
+}
+
+.download-link-form input::placeholder {
+  color: #949bbd;
+}
+
+.download-link-form__hint {
+  margin: -4px 0 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.download-link-form__active {
+  margin: 13px 0 4px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--white);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.download-link-form__active input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--purple);
+}
+
+.download-link-form__footer {
+  margin-top: 13px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.download-link-form__footer button {
+  min-height: 46px;
+  padding: 0 15px;
+}
+
+@media (max-width: 720px) {
+  .admin-app-downloads__platform {
+    padding: 15px 12px;
+  }
+
+  .admin-app-downloads__heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .admin-app-downloads__heading .secondary-button {
+    width: 100%;
+  }
+
+  .admin-app-download-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .admin-app-download-row__actions {
+    justify-content: flex-end;
+  }
+
+  .download-link-form {
+    padding: 20px 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .pix-tv__screen-header h2 {
+    font-size: 16px;
+  }
+
+  .pix-tv__screen-header {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+
+  .pix-tv__hide {
+    min-height: 31px;
+    padding-inline: 6px;
+    font-size: 11px;
+  }
+
+  .pix-tv__hide svg {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .public-site-layout .pix-donation-aside {
+    top: 50vh;
+    top: 50dvh;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    transform: translate(-50%, -50%);
+  }
+}
+
+@media (max-width: 760px) {
+  .public-site-layout .pix-donation-launcher {
+    top: 50vh;
+    top: 50dvh;
+    right: 0;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+
+  .public-site-layout .pix-donation-launcher:hover {
+    transform: translateY(calc(-50% - 1px));
+  }
+}
+
+/* Full-screen IPTV layout, scoped to /tv and using the existing CanalMix identity. */
+.tv-iptv {
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  padding: clamp(14px, 2vh, 24px) clamp(16px, 2vw, 34px) clamp(10px, 1.5vh, 18px);
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: clamp(12px, 1.6vh, 20px);
+  overflow: hidden;
+  background: var(--night);
+}
+
+.tv-iptv__workspace {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(280px, clamp(300px, 25vw, 420px)) minmax(0, 1fr);
+  gap: clamp(16px, 1.8vw, 30px);
+}
+
+.tv-iptv__sidebar {
+  min-width: 0;
+  min-height: 0;
+  padding-right: clamp(12px, 1.4vw, 22px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-right: 1px solid var(--line);
+}
+
+.tv-iptv__sidebar-top {
+  min-height: 68px;
+  margin-bottom: clamp(12px, 2vh, 24px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tv-iptv__sidebar-top .brand {
+  min-width: 0;
+  gap: 7px;
+}
+
+.tv-iptv__sidebar-top .brand__symbol {
+  width: 44px;
+  height: 38px;
+}
+
+.tv-iptv__sidebar-top .brand__screen {
+  width: 36px;
+  height: 30px;
+  border-radius: 9px;
+}
+
+.tv-iptv__sidebar-top .brand__screen--front svg {
+  width: 18px;
+  height: 18px;
+}
+
+.tv-iptv__sidebar-top .brand__wordmark {
+  font-size: clamp(22px, 2vw, 30px);
+  letter-spacing: -1.2px;
+}
+
+.tv-iptv__exit {
+  min-height: 40px;
+  padding: 0 10px;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.tv-iptv__exit:hover,
+.tv-iptv__exit:focus-visible,
+.tv-iptv__exit--focused {
+  border-color: var(--aqua);
+  color: var(--aqua);
+}
+
+.tv-iptv__favorites-link {
+  width: 100%;
+  min-height: 50px;
+  margin: 0 0 clamp(12px, 2vh, 22px);
+  padding: 0 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(67, 231, 206, 0.32);
+  border-radius: 11px;
+  color: var(--aqua);
+  background: rgba(28, 32, 67, 0.64);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 750;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tv-iptv__favorites-link:focus-visible,
+.tv-iptv__favorites-link.tv-iptv__item--focused {
+  outline: 3px solid var(--aqua);
+  outline-offset: 2px;
+  color: var(--night);
+  background: var(--aqua);
+}
+
+.tv-iptv__favorites-count {
+  min-width: 26px;
+  height: 26px;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--night);
+  background: var(--aqua);
+  font-size: 12px;
+}
+
+.tv-iptv__favorites-link:focus-visible .tv-iptv__favorites-count,
+.tv-iptv__favorites-link.tv-iptv__item--focused .tv-iptv__favorites-count {
+  color: var(--aqua);
+  background: var(--night);
+}
+
+.tv-iptv__back {
+  min-height: 52px;
+  margin: 0 0 clamp(12px, 2vh, 22px);
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--white);
+  background: var(--surface);
+  font-family: var(--font-title);
+  font-size: clamp(14px, 1.15vw, 17px);
+  font-weight: 700;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.tv-iptv__back:hover,
+.tv-iptv__back:focus {
+  border-color: var(--aqua);
+  color: var(--night);
+  background: var(--aqua);
+}
+
+.tv-iptv__sidebar-heading {
+  margin: 0 0 8px;
+  padding: 0 0 0 14px;
+  position: relative;
+}
+
+.tv-iptv__sidebar-heading::before {
+  width: 4px;
+  position: absolute;
+  inset: 3px auto 3px 0;
+  border-radius: 5px;
+  background: var(--aqua);
+  content: "";
+}
+
+.tv-iptv__sidebar-heading h1 {
+  margin: 0;
+  color: var(--white);
+  font-family: var(--font-title);
+  font-size: clamp(20px, 1.8vw, 28px);
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.tv-iptv__status {
+  margin: 0;
+  padding: 10px 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tv-iptv__list {
+  min-height: 0;
+  padding: 8px 6px 8px 0;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.tv-iptv__list::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.tv-iptv__item {
+  width: 100%;
+  min-height: 58px;
+  padding: 9px 12px;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
+  color: var(--white);
+  background: rgba(28, 32, 67, 0.64);
+  font-family: var(--font-body);
+  font-size: clamp(15px, 1.2vw, 19px);
+  font-weight: 650;
+  line-height: 1.3;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+}
+
+.tv-iptv__item:hover {
+  border-color: rgba(67, 231, 206, 0.6);
+  background: var(--surface);
+}
+
+.tv-iptv__item:focus,
+.tv-iptv__item--focused,
+.tv-iptv__back:focus {
+  outline: 3px solid var(--aqua);
+  outline-offset: 1px;
+  border-color: var(--aqua);
+  color: var(--night);
+  background: var(--aqua);
+  box-shadow: 0 0 0 5px rgba(67, 231, 206, 0.16);
+}
+
+.tv-iptv__item-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tv-iptv__item-subtitle {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tv-iptv__item:focus .tv-iptv__item-subtitle,
+.tv-iptv__item--focused .tv-iptv__item-subtitle {
+  color: rgba(7, 20, 33, 0.78);
+}
+
+.tv-iptv__option {
+  justify-content: flex-start;
+}
+
+.tv-iptv__channel-image,
+.tv-iptv__channel-icon {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border-radius: 9px;
+  object-fit: contain;
+}
+
+.tv-iptv__channel-image {
+  padding: 3px;
+  background: rgba(16, 18, 51, 0.6);
+}
+
+.tv-iptv__channel-icon {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background: var(--surface-raised);
+}
+
+.tv-iptv__item:focus .tv-iptv__channel-icon,
+.tv-iptv__item--focused .tv-iptv__channel-icon {
+  color: var(--night);
+  background: rgba(16, 18, 51, 0.12);
+}
+
+.tv-iptv__option-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-iptv__playing-label {
+  margin-left: auto;
+  padding: 3px 7px;
+  flex: 0 0 auto;
+  border: 1px solid rgba(67, 231, 206, 0.4);
+  border-radius: 999px;
+  color: var(--aqua);
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tv-iptv__item:focus .tv-iptv__playing-label,
+.tv-iptv__item--focused .tv-iptv__playing-label {
+  border-color: rgba(7, 20, 33, 0.3);
+  color: var(--night);
+}
+
+.tv-iptv__empty-list {
+  margin: auto 0;
+  padding: 18px 10px;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.tv-iptv__main {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+}
+
+.tv-iptv__empty-state {
+  min-height: 320px;
+  padding: clamp(24px, 5vw, 72px);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.tv-iptv__empty-state-icon {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 5px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(67, 231, 206, 0.32);
+  border-radius: 18px;
+  color: var(--aqua);
+  background: rgba(67, 231, 206, 0.08);
+}
+
+.tv-iptv__empty-state h2 {
+  margin: 0;
+  color: var(--white);
+  font-family: var(--font-title);
+  font-size: clamp(24px, 3vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.tv-iptv__empty-state p {
+  max-width: 560px;
+  margin: 0;
+  font-size: clamp(15px, 1.35vw, 19px);
+  line-height: 1.6;
+}
+
+.tv-iptv__home {
+  width: 100%;
+  min-height: 0;
+  padding: clamp(2px, 0.6vw, 10px) clamp(2px, 0.8vw, 14px) 10px 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: stretch;
+  gap: clamp(16px, 2vh, 26px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: rgba(67, 231, 206, 0.45) transparent;
+  scrollbar-width: thin;
+}
+
+.tv-iptv__home-section {
+  min-width: 0;
+  padding: clamp(15px, 1.6vw, 24px);
+  border: 1px solid rgba(195, 200, 226, 0.16);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(23, 26, 57, 0.88), rgba(16, 18, 51, 0.74));
+  box-shadow: 0 14px 38px rgba(3, 5, 28, 0.18);
+}
+
+.tv-iptv__home-heading {
+  margin-bottom: 14px;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.tv-iptv__home-heading .eyebrow {
+  margin: 0 0 3px;
+  color: var(--aqua);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.tv-iptv__home-heading h2 {
+  margin: 0;
+  color: var(--white);
+  font-family: var(--font-title);
+  font-size: clamp(22px, 2vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.tv-iptv__home .public-game-schedule {
+  margin-top: 0;
+}
+
+.tv-iptv__home .public-game-schedule__heading {
+  margin-bottom: 14px;
+}
+
+.tv-iptv__home .public-game-schedule__heading h2 {
+  color: var(--white);
+  font-size: clamp(22px, 2vw, 32px);
+}
+
+.tv-iptv__home .public-game-schedule__days {
+  gap: 0;
+}
+
+.tv-iptv__home .public-game-schedule__day-heading {
+  padding-bottom: 8px;
+}
+
+.tv-iptv__home .public-game-schedule__all {
+  min-height: 44px;
+  border-color: rgba(67, 231, 206, 0.55);
+}
+
+.tv-iptv__home .public-game-schedule__all:focus-visible {
+  outline: 3px solid var(--aqua);
+  outline-offset: 3px;
+}
+
+.tv-iptv__home .public-game-schedule__empty,
+.tv-iptv__home-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.tv-iptv__home-favorites {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr));
+  gap: 10px;
+}
+
+.tv-iptv__home-favorite {
+  min-width: 0;
+  min-height: 68px;
+  padding: 10px 13px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid rgba(195, 200, 226, 0.2);
+  border-radius: 12px;
+  color: var(--white);
+  background: rgba(28, 32, 67, 0.76);
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tv-iptv__home-favorite:hover,
+.tv-iptv__home-favorite:focus-visible {
+  outline: 3px solid var(--aqua);
+  outline-offset: 2px;
+  border-color: var(--aqua);
+  color: var(--night);
+  background: var(--aqua);
+}
+
+.tv-iptv__home-favorite > img,
+.tv-iptv__home-favorite > svg {
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: 9px;
+  object-fit: contain;
+}
+
+.tv-iptv__home-favorite > img {
+  padding: 3px;
+  background: rgba(16, 18, 51, 0.6);
+}
+
+.tv-iptv__home-favorite > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-iptv__home-favorite--unavailable {
+  color: var(--muted);
+  cursor: default;
+}
+
+.tv-iptv__home-favorite--unavailable small {
+  margin-left: auto;
+  font-size: 11px;
+  text-align: right;
+}
+
+.tv-iptv__video-stage {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-width: 0;
+  min-height: 0;
+  max-height: 100%;
+  flex: 0 1 auto;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: #050615;
+  box-shadow: 0 18px 50px rgba(3, 5, 28, 0.32);
+}
+
+.tv-iptv .channel-player {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tv-iptv .channel-player__controls,
+.tv-iptv .channel-player__notice {
+  display: none;
+}
+
+.tv-iptv .channel-player__stage {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  background: #050615;
+}
+
+.tv-iptv .channel-player__frame,
+.tv-iptv .channel-player__video {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+.tv-iptv__live-badge {
+  position: absolute;
+  top: clamp(12px, 1.6vw, 24px);
+  right: clamp(12px, 1.6vw, 24px);
+  padding: 6px 12px;
+  border-radius: 8px;
+  color: var(--night);
+  background: var(--aqua);
+  font-family: var(--font-title);
+  font-size: clamp(13px, 1.15vw, 17px);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+}
+
+.tv-iptv__empty-player {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 24px;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  background:
+    radial-gradient(ellipse at center, rgba(52, 57, 105, 0.4), transparent 62%),
+    #050615;
+  text-align: center;
+}
+
+.tv-iptv__empty-player p {
+  margin: 0 0 8px;
+  color: var(--white);
+  font-family: var(--font-title);
+  font-size: clamp(20px, 2.2vw, 28px);
+}
+
+.tv-iptv__empty-player span {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.tv-iptv__now-playing {
+  min-height: 30px;
+  margin: 0;
+  color: var(--muted);
+  font-size: clamp(14px, 1.5vw, 21px);
+  line-height: 1.4;
+}
+
+.tv-iptv__now-playing strong {
+  color: var(--white);
+  font-family: var(--font-title);
+  font-weight: 800;
+}
+
+.tv-iptv__remote-bar {
+  min-height: 62px;
+  padding: 8px clamp(12px, 2vw, 28px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(18px, 4vw, 60px);
+  border: 1px solid rgba(121, 87, 255, 0.45);
+  border-radius: 14px;
+  background: var(--surface-soft);
+  box-shadow: 0 12px 32px rgba(3, 5, 28, 0.24);
+}
+
+.tv-iptv__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--white);
+  font-size: clamp(13px, 1.4vw, 19px);
+  white-space: nowrap;
+}
+
+.tv-iptv__hint + .tv-iptv__hint {
+  padding-left: clamp(18px, 3vw, 44px);
+  border-left: 1px solid var(--line);
+}
+
+.tv-iptv__hint kbd {
+  min-width: 40px;
+  height: 34px;
+  padding: 0 8px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid rgba(195, 200, 226, 0.45);
+  border-radius: 9px;
+  color: var(--white);
+  background: var(--surface-raised);
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.08);
+  font-family: var(--font-title);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+@media (max-width: 1050px) and (min-width: 761px) {
+  .tv-iptv__workspace {
+    grid-template-columns: minmax(245px, 32vw) minmax(0, 1fr);
+    gap: 15px;
+  }
+
+  .tv-iptv__sidebar {
+    padding-right: 12px;
+  }
+
+  .tv-iptv__sidebar-top .brand__wordmark {
+    font-size: 23px;
+  }
+
+  .tv-iptv__exit span {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .tv-iptv {
+    min-height: 0;
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .tv-iptv__workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(180px, 34dvh) minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .tv-iptv__main {
+    grid-row: 1;
+    gap: 6px;
+  }
+
+  .tv-iptv__sidebar {
+    grid-row: 2;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--line);
+    border-right: 0;
+  }
+
+  .tv-iptv__sidebar-top {
+    min-height: 42px;
+    margin-bottom: 8px;
+  }
+
+  .tv-iptv__favorites-link {
+    min-height: 40px;
+    margin-bottom: 8px;
+    padding-inline: 9px;
+    font-size: 14px;
+  }
+
+  .tv-iptv__sidebar-top .brand__symbol {
+    width: 36px;
+    height: 32px;
+  }
+
+  .tv-iptv__sidebar-top .brand__screen {
+    width: 30px;
+    height: 25px;
+  }
+
+  .tv-iptv__sidebar-top .brand__wordmark {
+    font-size: 22px;
+  }
+
+  .tv-iptv__exit {
+    min-height: 36px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
+
+  .tv-iptv__back {
+    min-height: 42px;
+    margin-bottom: 8px;
+    font-size: 13px;
+  }
+
+  .tv-iptv__sidebar-heading {
+    margin-bottom: 5px;
+  }
+
+  .tv-iptv__sidebar-heading h1 {
+    font-size: 18px;
+  }
+
+  .tv-iptv__list {
+    padding-top: 5px;
+  }
+
+  .tv-iptv__item {
+    min-height: 48px;
+    padding: 6px 9px;
+    font-size: 15px;
+  }
+
+  .tv-iptv__channel-image,
+  .tv-iptv__channel-icon {
+    width: 34px;
+    height: 34px;
+    flex-basis: 34px;
+  }
+
+  .tv-iptv__remote-bar {
+    min-height: 50px;
+    padding: 6px 8px;
+    gap: 9px;
+  }
+
+  .tv-iptv__hint {
+    gap: 5px;
+    font-size: 12px;
+  }
+
+  .tv-iptv__hint + .tv-iptv__hint {
+    padding-left: 9px;
+  }
+
+  .tv-iptv__hint kbd {
+    min-width: 29px;
+    height: 28px;
+    padding: 0 5px;
+    font-size: 12px;
+  }
+
+  .tv-iptv__home-section {
+    padding: 12px;
+  }
+
+  .tv-iptv__home-heading h2,
+  .tv-iptv__home .public-game-schedule__heading h2 {
+    font-size: 20px;
+  }
+
+  .tv-iptv .public-game-schedule--tv .public-game-row {
+    grid-template-columns: 54px minmax(0, 1fr);
+    padding: 10px;
+    gap: 8px 10px;
+  }
+
+  .tv-iptv .public-game-schedule--tv .public-game-row__transmission {
+    grid-column: 2;
+  }
+
+  .tv-iptv .public-game-schedule--tv .public-game-row__time {
+    font-size: 17px;
+  }
+
+  .tv-iptv .public-game-schedule--tv .public-game-row__teams {
+    flex-wrap: wrap;
+    font-size: 14px;
+  }
+
+  .tv-iptv .public-game-schedule--tv .team-crest {
+    width: 28px;
+    height: 28px;
+    flex-basis: 28px;
+  }
+
+  .tv-iptv .public-game-schedule--tv .public-game-row__watch {
+    min-height: 40px;
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+
+  .tv-iptv__hint--player span {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) and (orientation: landscape) {
+  .tv-iptv {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .tv-iptv__workspace {
+    grid-template-columns: minmax(170px, 29vw) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .tv-iptv__sidebar {
+    padding-right: 8px;
+  }
+
+  .tv-iptv__sidebar-top {
+    min-height: 44px;
+    margin-bottom: 6px;
+  }
+
+  .tv-iptv__favorites-link {
+    min-height: 38px;
+    margin-bottom: 6px;
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+
+  .tv-iptv__sidebar-top .brand {
+    gap: 4px;
+  }
+
+  .tv-iptv__sidebar-top .brand__symbol {
+    width: 32px;
+    height: 28px;
+  }
+
+  .tv-iptv__sidebar-top .brand__screen {
+    width: 28px;
+    height: 23px;
+    border-radius: 7px;
+  }
+
+  .tv-iptv__sidebar-top .brand__screen--front svg {
+    width: 14px;
+    height: 14px;
+  }
+
+  .tv-iptv__sidebar-top .brand__wordmark {
+    font-size: 19px;
+  }
+
+  .tv-iptv__exit {
+    min-height: 32px;
+    padding: 0 7px;
+  }
+
+  .tv-iptv__exit span {
+    display: none;
+  }
+
+  .tv-iptv__back {
+    min-height: 40px;
+    margin-bottom: 6px;
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+
+  .tv-iptv__sidebar-heading h1 {
+    font-size: 17px;
+  }
+
+  .tv-iptv__list {
+    padding: 4px 3px 4px 0;
+    gap: 4px;
+  }
+
+  .tv-iptv__item {
+    min-height: 42px;
+    padding: 5px 7px;
+    font-size: 14px;
+  }
+
+  .tv-iptv__channel-image,
+  .tv-iptv__channel-icon {
+    width: 32px;
+    height: 32px;
+    flex-basis: 32px;
+  }
+
+  .tv-iptv__remote-bar {
+    min-height: 44px;
+    padding: 4px 6px;
+    gap: 7px;
+  }
+
+  .tv-iptv__hint {
+    gap: 5px;
+    font-size: 12px;
+  }
+
+  .tv-iptv__hint + .tv-iptv__hint {
+    padding-left: 7px;
+  }
+
+  .tv-iptv__hint kbd {
+    min-width: 28px;
+    height: 26px;
+    padding: 0 5px;
+    font-size: 11px;
+  }
+
+  .tv-iptv__home-section {
+    padding: 10px;
+  }
+
+  .tv-iptv__home-heading h2,
+  .tv-iptv__home .public-game-schedule__heading h2 {
+    font-size: 18px;
+  }
+
+  .tv-iptv .public-game-schedule--tv .public-game-row {
+    grid-template-columns: 48px minmax(0, 1fr);
+    padding: 8px;
+    gap: 7px 8px;
+  }
+
+  .tv-iptv .public-game-schedule--tv .public-game-row__time {
+    font-size: 15px;
+  }
+
+  .tv-iptv .public-game-schedule--tv .public-game-row__teams {
+    font-size: 12px;
+  }
+
+  .tv-iptv .public-game-schedule--tv .team-crest {
+    width: 24px;
+    height: 24px;
+    flex-basis: 24px;
+  }
+}
+
+/* CanalMix TV layout: compact safe-area margins and separate navigation, catalog, and player columns. */
+.tv-shell {
+  --tv-border: rgba(190, 195, 222, 0.16);
+  --tv-panel: rgba(23, 26, 57, 0.88);
+  --tv-panel-soft: rgba(27, 30, 66, 0.72);
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 540px;
+  padding: clamp(10px, 1.7vh, 22px) clamp(18px, 2.5vw, 48px);
+  display: grid;
+  grid-template-rows: minmax(54px, auto) minmax(0, 1fr) auto;
+  gap: clamp(8px, 1.2vh, 14px);
+  overflow: hidden;
+  color: var(--white);
+  background:
+    radial-gradient(ellipse at 84% 0%, rgba(121, 87, 255, 0.13), transparent 38%),
+    var(--night);
+}
+
+.tv-shell__header {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(200px, 1fr) minmax(190px, min(32vw, 430px)) auto auto;
+  align-items: center;
+  gap: clamp(12px, 1.5vw, 24px);
+}
+
+.tv-shell__brand {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 1.4vw, 22px);
+}
+
+.tv-shell__brand .brand {
+  flex: 0 0 auto;
+}
+
+.tv-shell__brand .brand__wordmark {
+  font-size: clamp(22px, 1.8vw, 30px);
+}
+
+.tv-shell__mode-label {
+  padding: 5px 9px;
+  border: 1px solid rgba(121, 87, 255, 0.55);
+  border-radius: 999px;
+  color: #d8ceff;
+  background: rgba(121, 87, 255, 0.12);
+  font-size: clamp(11px, 0.9vw, 14px);
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tv-shell__search {
+  min-width: 0;
+  height: clamp(40px, 4.4vh, 52px);
+  padding: 0 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid var(--tv-border);
+  border-radius: 11px;
+  color: var(--muted);
+  background: var(--tv-panel-soft);
+}
+
+.tv-shell__search:focus-within {
+  border-color: var(--purple-bright, #a78bfa);
+  box-shadow: 0 0 0 3px rgba(121, 87, 255, 0.2);
+}
+
+.tv-shell__search input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  color: var(--white);
+  background: transparent;
+  font: inherit;
+  font-size: clamp(14px, 1.1vw, 18px);
+}
+
+.tv-shell__search input::placeholder {
+  color: var(--muted);
+}
+
+.tv-shell__clock,
+.tv-shell__exit {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: clamp(13px, 1vw, 16px);
+  white-space: nowrap;
+}
+
+.tv-shell__clock time {
+  color: var(--white);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.tv-shell__exit {
+  padding: 0 11px;
+  border: 1px solid var(--tv-border);
+  border-radius: 10px;
+  color: var(--white);
+}
+
+.tv-shell__exit:hover,
+.tv-shell__exit:focus-visible,
+.tv-shell__menu-item:focus-visible,
+.tv-shell__category:focus-visible,
+.tv-shell__support:focus-visible,
+.tv-shell__channel-select:focus-visible,
+.tv-shell__favorite:focus-visible,
+.tv-shell__channel-source:focus-visible,
+.tv-shell__remote-hints :focus-visible {
+  outline: 3px solid #bbaaff;
+  outline-offset: 2px;
+  border-color: #bbaaff;
+  box-shadow: 0 0 0 5px rgba(121, 87, 255, 0.19);
+}
+
+.tv-shell__workspace {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(170px, 0.72fr) minmax(245px, 1.08fr) minmax(0, 2.2fr);
+  gap: clamp(10px, 1.2vw, 20px);
+}
+
+.tv-shell__sidebar,
+.tv-shell__channels-column,
+.tv-shell__player {
+  min-width: 0;
+  min-height: 0;
+  border: 1px solid var(--tv-border);
+  border-radius: 14px;
+  background: linear-gradient(145deg, var(--tv-panel), rgba(16, 18, 51, 0.8));
+}
+
+.tv-shell__sidebar {
+  padding: clamp(10px, 1.1vw, 18px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tv-shell__shortcuts,
+.tv-shell__categories {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tv-shell__shortcuts {
+  flex: 0 0 auto;
+}
+
+.tv-shell__menu-item,
+.tv-shell__category {
+  width: 100%;
+  min-width: 0;
+  min-height: clamp(36px, 4.2vh, 48px);
+  padding: 0 clamp(8px, 0.9vw, 14px);
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--muted);
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: clamp(13px, 1vw, 17px);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tv-shell__menu-item span,
+.tv-shell__category span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-shell__menu-item small,
+.tv-shell__category small {
+  margin-left: auto;
+  color: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+.tv-shell__menu-item:hover,
+.tv-shell__category:hover {
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.tv-shell__menu-item.is-selected,
+.tv-shell__category.is-selected {
+  border-color: rgba(121, 87, 255, 0.3);
+  color: #e5ddff;
+  background: rgba(121, 87, 255, 0.16);
+}
+
+.tv-shell__menu-item.is-focused,
+.tv-shell__category.is-focused,
+.tv-shell__support.is-focused,
+.tv-shell__channel-select.is-focused,
+.tv-shell__favorite.is-focused,
+.tv-shell__channel-source.is-focused,
+.tv-shell__exit:focus-visible {
+  outline: 3px solid #bbaaff;
+  outline-offset: 1px;
+  border-color: #bbaaff;
+  color: var(--white);
+  background: rgba(121, 87, 255, 0.24);
+  box-shadow: 0 0 0 4px rgba(121, 87, 255, 0.16);
+}
+
+.tv-shell__menu-item.is-selected.is-focused,
+.tv-shell__category.is-selected.is-focused {
+  background: rgba(121, 87, 255, 0.38);
+}
+
+.tv-shell__category-heading {
+  flex: 0 0 auto;
+  margin: clamp(12px, 1.6vh, 20px) 0 5px;
+  padding: 0 8px;
+  color: #b8aacd;
+  font-size: clamp(10px, 0.8vw, 13px);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tv-shell__categories {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(187, 170, 255, 0.3) transparent;
+}
+
+.tv-shell__category {
+  min-height: clamp(32px, 3.8vh, 43px);
+  font-weight: 550;
+}
+
+.tv-shell__support {
+  min-height: clamp(39px, 4.5vh, 50px);
+  margin-top: 0;
+  padding: 0 clamp(8px, 0.9vw, 14px);
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  border: 1px solid rgba(187, 170, 255, 0.5);
+  border-radius: 10px;
+  color: #e2d8ff;
+  background: rgba(121, 87, 255, 0.15);
+  font-size: clamp(12px, 0.95vw, 16px);
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.tv-shell__channels-column {
+  padding: clamp(10px, 1.2vw, 18px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.tv-shell__section-heading {
+  min-height: 47px;
+  margin-bottom: 7px;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tv-shell__eyebrow {
+  margin: 0 0 3px;
+  color: #bcaeff;
+  font-size: clamp(9px, 0.72vw, 12px);
+  font-weight: 800;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+
+.tv-shell__section-heading h1,
+.tv-shell__now-playing h2 {
+  margin: 0;
+  overflow: hidden;
+  color: var(--white);
+  font-family: var(--font-title);
+  font-size: clamp(16px, 1.5vw, 24px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-shell__count {
+  min-width: 26px;
+  height: 26px;
+  padding: 0 7px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: #ded5ff;
+  background: rgba(121, 87, 255, 0.2);
+  font-size: 12px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.tv-shell__status {
+  margin: 0 0 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tv-shell__channel-list {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(187, 170, 255, 0.3) transparent;
+}
+
+.tv-shell__channel-card {
+  min-width: 0;
+  min-height: 54px;
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: minmax(0, 1fr) 38px;
+  gap: 5px;
+}
+
+.tv-shell__channel-select {
+  min-width: 0;
+  min-height: 54px;
+  padding: 5px 7px;
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 0.8vw, 12px);
+  border: 1px solid var(--tv-border);
+  border-radius: 10px;
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.035);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tv-shell__channel-select:hover {
+  border-color: rgba(187, 170, 255, 0.48);
+  background: rgba(121, 87, 255, 0.12);
+}
+
+.tv-shell__channel-select.is-playing {
+  border-color: rgba(121, 87, 255, 0.65);
+  background: rgba(121, 87, 255, 0.16);
+}
+
+.tv-shell__channel-source {
+  min-width: 0;
+  min-height: 38px;
+  padding: 5px 10px 5px clamp(17px, 1.6vw, 25px);
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: 1px solid var(--tv-border);
+  border-radius: 8px;
+  color: #ded5ff;
+  background: rgba(121, 87, 255, 0.075);
+  font-size: clamp(11px, 0.85vw, 14px);
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tv-shell__channel-source:hover,
+.tv-shell__channel-source.is-playing {
+  border-color: rgba(187, 170, 255, 0.65);
+  background: rgba(121, 87, 255, 0.2);
+}
+
+.tv-shell__channel-source > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-shell__channel-source .tv-shell__on-air {
+  margin-left: auto;
+}
+
+.tv-channel-logo {
+  width: clamp(34px, 3vw, 44px);
+  height: clamp(34px, 3vw, 44px);
+  flex: 0 0 auto;
+  position: relative;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  color: #bcaeff;
+  background: rgba(12, 14, 39, 0.75);
+}
+
+.tv-channel-logo img {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: contain;
+}
+
+.tv-channel-logo__fallback {
+  opacity: 0.75;
+}
+
+.tv-channel-logo:not(.tv-channel-logo--unavailable) img:not([hidden]) ~ .tv-channel-logo__fallback {
+  display: none;
+}
+
+.tv-shell__channel-copy {
+  min-width: 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.tv-shell__channel-copy strong {
+  overflow: hidden;
+  font-size: clamp(12px, 0.95vw, 16px);
+  font-weight: 750;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-shell__channel-copy small {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: clamp(10px, 0.75vw, 12px);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tv-shell__on-air {
+  padding: 3px 6px;
+  flex: 0 0 auto;
+  border-radius: 999px;
+  color: #eadfff;
+  background: rgba(121, 87, 255, 0.34);
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.tv-shell__favorite {
+  min-width: 34px;
+  min-height: 34px;
+  align-self: center;
+  display: grid;
+  place-items: center;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  color: var(--muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+.tv-shell__favorite.is-favorite {
+  color: #d5c9ff;
+}
+
+.tv-shell__empty {
+  margin: 0;
+  padding: 12px 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.tv-shell__empty--list {
+  margin: auto 0;
+  text-align: center;
+}
+
+.tv-shell__player {
+  padding: clamp(10px, 1.2vw, 18px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(187, 170, 255, 0.3) transparent;
+}
+
+.tv-shell__now-playing {
+  min-width: 0;
+  min-height: 43px;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tv-shell__now-playing h2 {
+  font-size: clamp(17px, 1.65vw, 27px);
+}
+
+.tv-shell__live {
+  padding: 5px 9px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid rgba(255, 93, 111, 0.35);
+  border-radius: 7px;
+  color: #ff9ba8;
+  background: rgba(255, 93, 111, 0.1);
+  font-size: clamp(10px, 0.8vw, 13px);
+  font-weight: 850;
+  letter-spacing: 0.04em;
+}
+
+.tv-shell__live i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff6478;
+  box-shadow: 0 0 9px rgba(255, 100, 120, 0.75);
+}
+
+.tv-shell__player .channel-player {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  overflow: visible;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tv-shell__player .channel-player__stage {
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  max-height: 55vh;
+  flex: 0 0 auto;
+  order: 0;
+  aspect-ratio: 16 / 9;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: #050615;
+}
+
+.tv-shell__player .channel-player__frame,
+.tv-shell__player .channel-player__video {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+.tv-shell__player .channel-player__controls {
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  order: 1;
+  gap: 7px;
+}
+
+.tv-shell__player .channel-player__options {
+  max-width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  overflow: visible;
+}
+
+.tv-shell__player .channel-player__controls-entry {
+  width: 100%;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 1px solid var(--tv-border);
+  border-radius: 8px;
+  color: var(--white);
+  background: var(--tv-panel-soft);
+  font-family: var(--font-body);
+  font-size: clamp(11px, 0.8vw, 14px);
+  font-weight: 650;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tv-shell__player .channel-player__controls-entry:focus-visible {
+  outline: 3px solid #bbaaff;
+  outline-offset: 2px;
+}
+
+.tv-shell__player .channel-player__option,
+.tv-shell__player .channel-player__controls-actions > button,
+.tv-shell__player .channel-player__external-notice a {
+  min-height: 34px;
+  padding: 5px 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 1px solid var(--tv-border);
+  border-radius: 8px;
+  color: var(--white);
+  background: var(--tv-panel-soft);
+  font-family: var(--font-body);
+  font-size: clamp(11px, 0.8vw, 14px);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+
+.tv-shell__player .channel-player__option[aria-pressed="true"] {
+  border-color: rgba(187, 170, 255, 0.78);
+  color: #e9e2ff;
+  background: rgba(121, 87, 255, 0.28);
+}
+
+.tv-shell__player .channel-player__controls-actions {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tv-shell__player .channel-player__external-notice {
+  margin: 0;
+  padding: 7px;
+  border: 1px solid var(--tv-border);
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.tv-shell__player .channel-player__external-notice p {
+  margin: 0 0 5px;
+}
+
+.tv-shell__player .channel-player__unavailable,
+.tv-shell__player .channel-player__mixed-content-warning,
+.tv-shell__player .channel-player__notice {
+  margin: 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.035);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.tv-shell__player .channel-player__report-dialog button,
+.tv-shell__player .channel-player__report-dialog a {
+  scroll-margin: 12px;
+}
+
+.tv-shell__player-empty {
+  min-height: 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.tv-shell__player-empty > span {
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(187, 170, 255, 0.35);
+  border-radius: 15px;
+  color: #c8baff;
+  background: rgba(121, 87, 255, 0.12);
+}
+
+.tv-shell__player-empty h2 {
+  margin: 0;
+  color: var(--white);
+  font-family: var(--font-title);
+  font-size: clamp(20px, 2vw, 32px);
+}
+
+.tv-shell__player-empty p {
+  max-width: 360px;
+  margin: 0;
+  font-size: clamp(12px, 0.95vw, 16px);
+  line-height: 1.55;
+}
+
+.tv-shell__remote-hints {
+  min-width: 0;
+  min-height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(12px, 2vw, 30px);
+  color: var(--muted);
+  font-size: clamp(10px, 0.75vw, 12px);
+}
+
+.tv-shell__remote-hints > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.tv-shell__remote-hints kbd {
+  min-width: 22px;
+  min-height: 20px;
+  padding: 1px 4px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--tv-border);
+  border-radius: 5px;
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.06);
+  font: inherit;
+  font-weight: 750;
+}
+
+.tv-shell .public-game-schedule {
+  margin: 0;
+}
+
+.tv-shell .public-game-schedule__days {
+  gap: 8px;
+}
+
+.tv-shell .public-game-schedule__day-heading {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 3px;
+  color: #c9bcff;
+  background: #171a39;
+  font-size: clamp(11px, 0.8vw, 13px);
+}
+
+.tv-shell .public-game-schedule__list {
+  gap: 6px;
+}
+
+.tv-shell .public-game-schedule--tv .public-game-row {
+  grid-template-columns: 48px minmax(0, 1fr);
+  padding: 7px;
+  gap: 5px 8px;
+  border-color: var(--tv-border);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.tv-shell .public-game-schedule--tv .public-game-row__time {
+  color: #d6caff;
+  font-size: 15px;
+}
+
+.tv-shell .public-game-schedule--tv .public-game-row__teams {
+  gap: 4px;
+  font-size: clamp(11px, 0.8vw, 13px);
+}
+
+.tv-shell .public-game-schedule--tv .team-crest {
+  width: 25px;
+  height: 25px;
+  flex-basis: 25px;
+}
+
+.tv-shell .public-game-row__transmission {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tv-shell .public-game-row__watch {
+  min-height: 29px;
+  padding: 4px 7px;
+  font-size: 10px;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .tv-shell {
+    padding-inline: 14px;
+  }
+
+  .tv-shell__workspace {
+    grid-template-columns: minmax(155px, 0.7fr) minmax(230px, 1.1fr) minmax(0, 2.15fr);
+    gap: 8px;
+  }
+
+  .tv-shell__header {
+    grid-template-columns: minmax(175px, 1fr) minmax(160px, 28vw) auto auto;
+    gap: 9px;
+  }
+
+  .tv-shell__exit span {
+    display: none;
+  }
+}
+
+@media (max-height: 700px) and (min-width: 761px) {
+  .tv-shell {
+    padding-block: 8px;
+    gap: 7px;
+    grid-template-rows: 48px minmax(0, 1fr) 58px;
+  }
+
+  .tv-shell__remote-hints {
+    display: none;
+  }
+
+  .tv-shell__menu-item,
+  .tv-shell__category {
+    min-height: 31px;
+  }
+
+  .tv-shell__channel-select,
+  .tv-shell__channel-card {
+    min-height: 46px;
+  }
+
+}
+
+@media (max-height: 760px) and (min-width: 761px) {
+  .tv-shell__player .channel-player__stage {
+    width: min(100%, calc(39vh * 16 / 9));
+    max-height: none;
+    align-self: center;
+  }
+}
+
+@media (max-width: 760px) and (orientation: portrait) {
+  .tv-shell {
+    height: auto;
+    min-height: 100dvh;
+    padding: 12px;
+    grid-template-rows: auto auto auto;
+    overflow: visible;
+  }
+
+  .tv-shell__header {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .tv-shell__brand {
+    grid-column: 1;
+  }
+
+  .tv-shell__search {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .tv-shell__clock {
+    display: none;
+  }
+
+  .tv-shell__exit {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .tv-shell__workspace {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto;
+  }
+
+  .tv-shell__player {
+    grid-row: 1;
+    min-height: 230px;
+  }
+
+  .tv-shell__sidebar {
+    grid-row: 2;
+    max-height: 42vh;
+  }
+
+  .tv-shell__channels-column {
+    grid-row: 3;
+    min-height: 300px;
+  }
+
+  .tv-shell__remote-hints {
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
 }

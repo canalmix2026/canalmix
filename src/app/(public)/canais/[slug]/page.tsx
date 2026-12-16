@@ -34,7 +34,7 @@ export default async function ChannelPage({
   const fromTv = query.from === "tv";
   const preferHistory = query.voltar === "historico";
   const fromPersonalList = query.origem === "favorites" || query.origem === "history";
-  const catalogPath = fromTv ? "/tv" : "/";
+  const catalogPath = fromTv ? "/tv" : "/inicio";
   const backHref = fromPersonalList
     ? catalogPath + "?foco=" + encodeURIComponent(channel.slug)
     : catalogPath +
@@ -91,7 +91,6 @@ export default async function ChannelPage({
               className="primary-button"
               href={channel.officialUrl}
               target="_blank"
-              data-canalmix-allow-external="true"
               rel="noopener noreferrer"
             >
               <ExternalLink aria-hidden="true" size={18} />

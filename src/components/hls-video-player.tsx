@@ -24,6 +24,7 @@ export function HlsVideoPlayer({
   title,
   officialUrl,
   muted,
+  showControls = true,
   videoRef,
   onCanPlay,
   onPlaying,
@@ -33,6 +34,7 @@ export function HlsVideoPlayer({
   title: string;
   officialUrl?: string | null;
   muted: boolean;
+  showControls?: boolean;
   videoRef: RefObject<HTMLVideoElement | null>;
   onCanPlay(event: SyntheticEvent<HTMLVideoElement>): void;
   onPlaying?(): void;
@@ -56,6 +58,7 @@ export function HlsVideoPlayer({
     let instance: import("hls.js").default | null = null;
     let mediaRecoveryAttempted = false;
     let networkRecoveryAttempted = false;
+    let nativeFallbackAttempted = false;
     let bufferingFallbackTimer: ReturnType<typeof setTimeout> | null = null;
     let lastBufferingFallbackAt = 0;
     let lastMainFragmentLevel = -1;
@@ -136,6 +139,22 @@ export function HlsVideoPlayer({
       setMode("native");
       setStatus("ready");
       video.src = src;
+    };
+
+    const fallbackToNativeHls = () => {
+      if (!nativeHlsSupported || nativeFallbackAttempted || !isCurrent()) {
+        return false;
+      }
+
+      nativeFallbackAttempted = true;
+      clearBufferingFallbackTimer();
+      const activeHls = instance;
+      instance = null;
+      activeHls?.destroy();
+      video.removeAttribute("src");
+      video.load();
+      attachNativeHls();
+      return true;
     };
 
     const handleNativeError = () => {
@@ -277,6 +296,10 @@ export function HlsVideoPlayer({
               detail: error.details,
             });
 
+            if (fallbackToNativeHls()) {
+              return;
+            }
+
             if (
               error.type === Hls.ErrorTypes.MEDIA_ERROR &&
               !mediaRecoveryAttempted
@@ -382,7 +405,7 @@ export function HlsVideoPlayer({
         aria-label={title}
         autoPlay
         className="channel-player__video"
-        controls
+        controls={showControls}
         data-hls-first-error={failure?.code}
         data-hls-error-host={failure?.host ?? undefined}
         data-hls-error-stage={failure?.stage}
@@ -410,7 +433,6 @@ export function HlsVideoPlayer({
             <>
               {" "}
               <a
-                data-canalmix-allow-external="true"
                 href={officialUrl}
                 rel="noopener noreferrer"
                 target="_blank"

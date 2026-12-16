@@ -9,6 +9,7 @@ import {
   channelInputSchema,
   isSafeHttpsUrl,
   normalizeChannelSourceUrl,
+  normalizeExternalPageUrl,
   slugifyChannelName,
 } from "@/lib/channel-schema";
 
@@ -119,4 +120,14 @@ test("schema rejeita URL de embed que não use HTTPS", () => {
   });
 
   assert.equal(result.success, false);
+});
+
+test("preserves the original external PHP URL and validates its protocol", () => {
+  const originalUrl = "HTTPS://External.Example.test/live/Canal.php?token=a%2fb&session=A+B&next=%2Fplay";
+
+  assert.equal(normalizeExternalPageUrl(originalUrl), originalUrl);
+  assert.equal(normalizeChannelSourceUrl(originalUrl, "external-page"), originalUrl);
+  assert.equal(normalizeExternalPageUrl("javascript:alert(1)"), null);
+  assert.equal(normalizeExternalPageUrl("ftp://example.test/live.php"), null);
+  assert.equal(normalizeExternalPageUrl("https://user:pass@example.test/live.php"), null);
 });

@@ -21,6 +21,7 @@ export function YouTubeEmbedFrame({
   referrerPolicy,
   muted,
   onMutedChange,
+  onAudioControlAvailable,
   onApiError,
 }: {
   src: string;
@@ -29,6 +30,7 @@ export function YouTubeEmbedFrame({
   referrerPolicy: EmbedReferrerPolicy;
   muted: boolean;
   onMutedChange(muted: boolean): void;
+  onAudioControlAvailable?(available: boolean): void;
   onApiError(): void;
 }) {
   const playerRef = useRef<YouTubePlayerInstance | null>(null);
@@ -60,6 +62,7 @@ export function YouTubeEmbedFrame({
               }
 
               playerRef.current = event.target;
+              onAudioControlAvailable?.(true);
               if (mutedRef.current) {
                 event.target.mute();
               } else {
@@ -100,6 +103,7 @@ export function YouTubeEmbedFrame({
       if (playerRef.current === player) {
         playerRef.current = null;
       }
+      onAudioControlAvailable?.(false);
       try {
         player?.pauseVideo();
       } catch {
@@ -111,7 +115,7 @@ export function YouTubeEmbedFrame({
         // The iframe is already being removed by React.
       }
     };
-  }, [frameRef, onApiError, onMutedChange]);
+  }, [frameRef, onApiError, onAudioControlAvailable, onMutedChange]);
 
   useEffect(() => {
     if (!apiReady) {

@@ -295,7 +295,7 @@ test("administra a grade, publica o vÃ­nculo exato e restaura o foco no modo T
   const menuLabels = await menu.evaluateAll((links) =>
     links.map((link) => link.querySelector("span:not(.admin-sidebar__count)")?.textContent?.trim()),
   );
-  expect(menuLabels).toEqual(["Canais", "Categorias", "Grade de jogos", "Times e escudos", "Doações Pix", "Problemas Reportados"]);
+  expect(menuLabels).toEqual(["Canais", "Categorias", "Grade de jogos", "Times e escudos", "Doações Pix", "Problemas Reportados", "Usuários online"]);
   await expect(menu.nth(0)).toHaveAttribute("aria-current", "page");
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator(".admin-sidebar__nav")).toBeHidden();
@@ -316,28 +316,30 @@ test("administra a grade, publica o vÃ­nculo exato e restaura o foco no modo T
   await dialog.getByLabel("Mandante").fill(homeTeam);
   await dialog.getByLabel("Visitante").fill(awayTeam);
   await dialog.getByRole("textbox", { name: "Competição", exact: true }).fill("Liga de teste local");
-  const gameFields = dialog.locator(".game-form__grid label");
-  await gameFields.nth(3).locator("select").selectOption("BR");
-  await gameFields.nth(4).locator('input[type="date"]').fill(tomorrowInBrasilia());
-  await gameFields.nth(5).locator('input[type="time"]').fill("20:30");
+  await dialog.getByRole("button", { name: "Buscar país da competição" }).click();
+  await dialog.getByRole("option", { name: /Brasil.*BR/ }).click();
+  await dialog.getByLabel("Data", { exact: true }).fill(tomorrowInBrasilia());
+  await dialog.getByLabel("Hora de Brasília").fill("20:30");
 
-  await dialog.getByLabel("Emissora anunciada 1").fill("SporTV 3");
+  await dialog.getByLabel("Nome do canal ou emissora 1").fill("SporTV 3");
   const firstChannelSelect = dialog.locator(".game-form__broadcast-row").nth(0).locator(".game-channel-select__trigger");
   await firstChannelSelect.click();
   await dialog.getByRole("option", { name: `SporTV 3 (${channel.slug})` }).click();
 
   await dialog.getByRole("button", { name: "Adicionar emissora" }).click();
-  await dialog.getByLabel("Emissora anunciada 2").fill(secondaryChannelName);
+  await dialog.getByLabel("Nome do canal ou emissora 2").fill(secondaryChannelName);
   const secondChannelSelect = dialog.locator(".game-form__broadcast-row").nth(1).locator(".game-channel-select__trigger");
   await secondChannelSelect.click();
   await dialog.getByRole("option", { name: `${secondaryChannelName} (${secondaryChannel.slug})` }).click();
   await dialog.getByLabel("Canal principal 2").check();
 
   await dialog.getByRole("button", { name: "Adicionar emissora" }).click();
-  await dialog.getByLabel("Emissora anunciada 3").fill("ge tv");
+  await dialog.getByLabel("Nome do canal ou emissora 3").fill("ge tv");
   await dialog.getByRole("button", { name: "Adicionar emissora" }).click();
-  await dialog.locator(".game-form__broadcast-row").nth(3).locator(".game-form__country-field select").selectOption("FR");
-  await dialog.getByLabel("Emissora anunciada 4").fill("TF1");
+  const fourthCountry = dialog.locator(".game-form__broadcast-row").nth(3);
+  await fourthCountry.getByRole("button", { name: "Buscar país da emissora 4" }).click();
+  await dialog.getByRole("option", { name: /França.*FR/ }).click();
+  await dialog.getByLabel("Nome do canal ou emissora 4").fill("TF1");
   await dialog.getByRole("button", { name: "Salvar jogo" }).click();
   await expect(dialog).toHaveCount(0);
 

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  useCallback,
   useActionState,
   useEffect,
   useRef,
@@ -10,8 +11,15 @@ import {
 } from "react";
 import { submitStreamIssueAction } from "@/app/canais/issue-actions";
 import type { SubmitStreamIssueState } from "@/app/canais/issue-actions";
+import {
+  getTvRemoteKey,
+  getTvVerticalRepeatInterval,
+  TV_VERTICAL_REPEAT_INITIAL_DELAY_MS,
+  TV_VERTICAL_REPEAT_MAX_DURATION_MS,
+} from "@/lib/tv-remote";
 
 const initialState: SubmitStreamIssueState = { success: false, message: "" };
+type TvVerticalDirection = "ArrowUp" | "ArrowDown";
 
 export function ReportStreamIssueDialog({
   channelId,
@@ -39,7 +47,59 @@ export function ReportStreamIssueDialog({
   const confirmationButton = useRef<HTMLButtonElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const dialogRef = useRef<HTMLElement | null>(null);
+  const verticalRepeatRef = useRef<{
+    direction: TvVerticalDirection;
+    startedAt: number;
+    timer: number | null;
+  } | null>(null);
   const confirmed = state.success;
+
+  const cancelVerticalRepeat = useCallback(() => {
+    const active = verticalRepeatRef.current;
+    if (active?.timer !== null && active?.timer !== undefined) {
+      window.clearTimeout(active.timer);
+    }
+    verticalRepeatRef.current = null;
+  }, []);
+
+  const moveVertically = useCallback((direction: TvVerticalDirection) => {
+    const controls = Array.from(
+      dialogRef.current?.querySelectorAll<HTMLElement>("[data-report-focus]") ?? [],
+    ).filter((control) => !control.hasAttribute("disabled"));
+    if (controls.length === 0) return false;
+    const currentIndex = controls.indexOf(document.activeElement as HTMLElement);
+    const nextIndex = currentIndex < 0
+      ? direction === "ArrowDown" ? 0 : controls.length - 1
+      : currentIndex + (direction === "ArrowDown" ? 1 : -1);
+    if (nextIndex < 0 || nextIndex >= controls.length) return false;
+    controls[nextIndex]?.focus({ preventScroll: true });
+    return true;
+  }, []);
+
+  useEffect(() => {
+    const handleKeyUp = (event: globalThis.KeyboardEvent) => {
+      const active = verticalRepeatRef.current;
+      if (!active || getTvRemoteKey(event) !== active.direction) return;
+      cancelVerticalRepeat();
+    };
+    const handleWindowBlur = () => cancelVerticalRepeat();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") cancelVerticalRepeat();
+    };
+    window.addEventListener("keyup", handleKeyUp, true);
+    window.addEventListener("blur", handleWindowBlur);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      cancelVerticalRepeat();
+      window.removeEventListener("keyup", handleKeyUp, true);
+      window.removeEventListener("blur", handleWindowBlur);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [cancelVerticalRepeat]);
+
+  useEffect(() => {
+    if (pending || confirmed || !tvMode) cancelVerticalRepeat();
+  }, [cancelVerticalRepeat, confirmed, pending, tvMode]);
 
   useEffect(() => {
     selectedCheckbox.current?.focus({ preventScroll: true });
@@ -53,40 +113,62 @@ export function ReportStreamIssueDialog({
 
   function handleKeyDown(event: KeyboardEvent<HTMLDivElement>) {
     event.stopPropagation();
+    const remoteKey = tvMode ? getTvRemoteKey(event.nativeEvent) : event.key;
+    if (remoteKey !== "ArrowUp" && remoteKey !== "ArrowDown") cancelVerticalRepeat();
 
-    if (["Escape", "Backspace", "BrowserBack", "GoBack"].includes(event.key)) {
+    if (remoteKey === "Back") {
+      if (event.key === "Backspace" && event.target instanceof HTMLInputElement && event.target.type !== "checkbox") return;
       event.preventDefault();
-      if (!pending) {
+      if (!pending && !event.repeat) {
         onClose();
       }
       return;
     }
 
-    if (!tvMode || !["ArrowDown", "ArrowRight", "ArrowUp", "ArrowLeft"].includes(event.key)) {
-      if (
-        tvMode &&
-        (event.key === "Enter" || event.key === "NumpadEnter") &&
-        event.target instanceof HTMLInputElement &&
-        event.target.type === "checkbox"
-      ) {
-        event.preventDefault();
-        event.target.click();
-      }
+    if (!tvMode) return;
+
+    if (remoteKey === "ArrowLeft") {
+      event.preventDefault();
+      if (!pending && !event.repeat) onClose();
       return;
     }
 
-    const controls = Array.from(
-      dialogRef.current?.querySelectorAll<HTMLElement>("[data-report-focus]") ?? [],
-    ).filter((control) => !control.hasAttribute("disabled"));
-    if (controls.length === 0) {
+    if (remoteKey === "Enter" || remoteKey === "ArrowRight") {
+      event.preventDefault();
+      if (event.repeat) return;
+      const active = event.target instanceof HTMLElement
+        ? event.target.closest<HTMLElement>("[data-report-focus]")
+        : null;
+      active?.click();
       return;
     }
 
+    if (remoteKey !== "ArrowDown" && remoteKey !== "ArrowUp") return;
     event.preventDefault();
-    const currentIndex = controls.indexOf(document.activeElement as HTMLElement);
-    const direction = ["ArrowDown", "ArrowRight"].includes(event.key) ? 1 : -1;
-    const nextIndex = (currentIndex + direction + controls.length) % controls.length;
-    controls[nextIndex]?.focus({ preventScroll: true });
+    if (event.repeat) return;
+    cancelVerticalRepeat();
+    const direction = remoteKey as TvVerticalDirection;
+    if (!moveVertically(direction)) return;
+
+    const activeRepeat = { direction, startedAt: performance.now(), timer: null as number | null };
+    verticalRepeatRef.current = activeRepeat;
+    const scheduleNext = (delay: number) => {
+      activeRepeat.timer = window.setTimeout(() => {
+        if (verticalRepeatRef.current !== activeRepeat) return;
+        const elapsed = performance.now() - activeRepeat.startedAt;
+        if (
+          elapsed >= TV_VERTICAL_REPEAT_MAX_DURATION_MS ||
+          document.visibilityState === "hidden" ||
+          !dialogRef.current?.isConnected ||
+          !moveVertically(activeRepeat.direction)
+        ) {
+          cancelVerticalRepeat();
+          return;
+        }
+        scheduleNext(getTvVerticalRepeatInterval(elapsed));
+      }, delay);
+    };
+    scheduleNext(TV_VERTICAL_REPEAT_INITIAL_DELAY_MS);
   }
 
   function validateSelection(event: FormEvent<HTMLFormElement>) {

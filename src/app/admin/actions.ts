@@ -6,6 +6,7 @@ import {
   channelProfileInputSchema,
   isSafeHttpUrl,
   isSafeHttpsUrl,
+  normalizeExternalPageUrl,
   normalizeChannelSourceUrl,
   normalizeSafeHttpUrl,
   slugifyChannelName,
@@ -21,7 +22,10 @@ import { getProviderEmbedReferrerPolicy } from "@/lib/embed-provider-policy.serv
 import type { EmbedReferrerPolicy } from "@/lib/embed-provider-policy-core";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { normalizeYouTubeVideoUrl } from "@/lib/youtube-video";
+import {
+  normalizeYouTubeExternalUrl,
+  normalizeYouTubeVideoUrl,
+} from "@/lib/youtube-video";
 
 export type AdminActionResult = {
   success: boolean;
@@ -41,11 +45,20 @@ const gameBroadcastInputSchema = z.object({
   countryName: z.string().trim().min(2).max(60),
   broadcasterName: z.string().trim().min(2).max(100),
   channelId: z.string().uuid().nullable(),
-  youtubeVideoUrl: z.string().trim().max(2048).default("").transform((value, context) => {
+  youtubeEmbedUrl: z.string().trim().max(2048).default("").transform((value, context) => {
     if (!value) return null;
     const normalized = normalizeYouTubeVideoUrl(value);
     if (!normalized) {
-      context.addIssue({ code: "custom", message: "Cole um link válido de vídeo ou transmissão do YouTube." });
+      context.addIssue({ code: "custom", message: "Cole um link válido do YouTube para incorporar o player." });
+      return z.NEVER;
+    }
+    return normalized;
+  }),
+  youtubeExternalUrl: z.string().trim().max(2048).default("").transform((value, context) => {
+    if (!value) return null;
+    const normalized = normalizeYouTubeExternalUrl(value);
+    if (!normalized) {
+      context.addIssue({ code: "custom", message: "Cole um link válido do YouTube para abrir externamente." });
       return z.NEVER;
     }
     return normalized;
@@ -153,6 +166,124 @@ async function getAuthorizedAdmin() {
   }
 
   return { supabase, user };
+}
+
+const appDownloadLinkInputSchema = z.object({
+  id: z.string().uuid().nullable(),
+  platform: z.enum(["android", "ios"]),
+  name: z.string().trim().min(1).max(80),
+  buttonText: z.string().trim().min(1).max(80),
+  url: z.string().trim().min(1).max(2048).refine(isSafeHttpsUrl, "Use uma URL HTTPS válida, sem usuário ou senha."),
+  description: z.string().trim().max(240).default("").transform((value) => value || null),
+  sortOrder: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  isActive: z.boolean(),
+});
+
+function revalidateAppDownloadLinks() {
+  revalidatePath("/");
+  revalidatePath("/inicio");
+  revalidatePath("/admin/aplicativos");
+}
+
+export async function saveAppDownloadLinkAction(input: unknown): Promise<AdminActionResult> {
+  const admin = await getAuthorizedAdmin();
+  if (!admin) {
+    return { success: false, message: "Acesso administrativo necessário." };
+  }
+
+  const parsed = appDownloadLinkInputSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      success: false,
+      message: parsed.error.issues[0]?.message ?? "Confira os dados do link.",
+    };
+  }
+
+  const { id, platform, name, buttonText, url, description, sortOrder, isActive } = parsed.data;
+  const values = {
+    platform,
+    name,
+    button_text: buttonText,
+    url,
+    description,
+    sort_order: sortOrder,
+    is_active: isActive,
+  };
+
+  if (id) {
+    const { data, error } = await admin.supabase
+      .from("app_download_links")
+      .update(values)
+      .eq("id", id)
+      .select("id")
+      .maybeSingle();
+    if (error || !data) {
+      console.error("Falha ao atualizar link de aplicativo:", error?.code);
+      return { success: false, message: "Não foi possível atualizar este link." };
+    }
+    revalidateAppDownloadLinks();
+    return { success: true, message: "Link atualizado." };
+  }
+
+  const { error } = await admin.supabase.from("app_download_links").insert(values);
+  if (error) {
+    console.error("Falha ao criar link de aplicativo:", error.code);
+    return { success: false, message: "Não foi possível cadastrar este link." };
+  }
+
+  revalidateAppDownloadLinks();
+  return { success: true, message: "Link cadastrado." };
+}
+
+export async function setAppDownloadLinkActiveAction(
+  linkId: string,
+  active: boolean,
+): Promise<AdminActionResult> {
+  const admin = await getAuthorizedAdmin();
+  if (!admin) {
+    return { success: false, message: "Acesso administrativo necessário." };
+  }
+  if (!z.string().uuid().safeParse(linkId).success || typeof active !== "boolean") {
+    return { success: false, message: "Link de aplicativo inválido." };
+  }
+
+  const { data, error } = await admin.supabase
+    .from("app_download_links")
+    .update({ is_active: active })
+    .eq("id", linkId)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) {
+    console.error("Falha ao alterar status do link de aplicativo:", error?.code);
+    return { success: false, message: "Não foi possível alterar o status deste link." };
+  }
+
+  revalidateAppDownloadLinks();
+  return { success: true, message: active ? "Link ativado." : "Link desativado." };
+}
+
+export async function deleteAppDownloadLinkAction(linkId: string): Promise<AdminActionResult> {
+  const admin = await getAuthorizedAdmin();
+  if (!admin) {
+    return { success: false, message: "Acesso administrativo necessário." };
+  }
+  if (!z.string().uuid().safeParse(linkId).success) {
+    return { success: false, message: "Link de aplicativo inválido." };
+  }
+
+  const { data, error } = await admin.supabase
+    .from("app_download_links")
+    .delete()
+    .eq("id", linkId)
+    .select("id")
+    .maybeSingle();
+  if (error || !data) {
+    console.error("Falha ao remover link de aplicativo:", error?.code);
+    return { success: false, message: "Não foi possível remover este link." };
+  }
+
+  revalidateAppDownloadLinks();
+  return { success: true, message: "Link removido." };
 }
 
 export async function getAdminEmbedPreviewPolicyAction(
@@ -516,7 +647,8 @@ export async function saveGameAction(
       countryName: broadcast.countryName,
       broadcasterName: broadcast.broadcasterName,
       channelId: broadcast.channelId,
-      youtubeVideoUrl: broadcast.youtubeVideoUrl,
+      youtubeEmbedUrl: broadcast.youtubeEmbedUrl,
+      youtubeExternalUrl: broadcast.youtubeExternalUrl,
       isPrimary: broadcast.isPrimary,
       sortOrder: broadcast.sortOrder,
     })),
@@ -585,12 +717,11 @@ export async function saveTeamAction(input: unknown): Promise<AdminActionResult>
     name_is_manual: boolean;
     country_code: string | null;
     country_name: string | null;
-    shield_url: string | null;
   } | null = null;
   if (team.id) {
     const { data, error } = await admin.supabase
       .from("teams")
-      .select("id, name, name_is_manual, country_code, country_name, shield_url")
+      .select("id, name, name_is_manual, country_code, country_name")
       .eq("id", team.id)
       .maybeSingle();
     if (error) {
@@ -630,7 +761,7 @@ export async function saveTeamAction(input: unknown): Promise<AdminActionResult>
         team_type: team.teamType,
         gender: team.gender,
         shield_url: shieldUrl,
-        ...(existing && existing.shield_url !== shieldUrl ? { shield_status: "pending" as const } : {}),
+        shield_status: shieldUrl ? "manual" as const : "pending" as const,
       })
       .eq("id", team.id)
       .select("id")
@@ -646,7 +777,7 @@ export async function saveTeamAction(input: unknown): Promise<AdminActionResult>
         gender: team.gender,
         squad_type: "first",
         shield_url: shieldUrl,
-        shield_status: "pending",
+        shield_status: shieldUrl ? "manual" as const : "pending" as const,
         name_is_manual: true,
       })
       .select("id")
@@ -749,7 +880,7 @@ export async function saveChannelAction(
   const sourceDraftSchema = z.object({
     id: z.string().uuid(),
     isNew: z.boolean().optional(),
-    type: z.enum(["direct-url", "iframe-url", "iframe-code", "mpeg-dash", "mpeg-ts"]),
+    type: z.enum(["direct-url", "iframe-url", "iframe-code", "mpeg-dash", "mpeg-ts", "external-page"]),
     active: z.boolean(),
     url: z.string().max(2048),
     iframeCode: z.string().max(10_000),
@@ -836,7 +967,9 @@ export async function saveChannelAction(
         ...(iframe.allowFullscreen ? { allowFullscreen: true } : {}),
       };
     } else {
-      const url = normalizeSafeHttpUrl(draft.url);
+      const url = draft.type === "external-page"
+        ? normalizeExternalPageUrl(draft.url)
+        : normalizeSafeHttpUrl(draft.url);
       if (!url) {
         return {
           success: false,
@@ -873,6 +1006,12 @@ export async function saveChannelAction(
       return {
         success: false,
         message: `A URL de mídia da TV na opção ${sources.length + 1} precisa usar HTTPS e não pode conter credenciais.`,
+      };
+    }
+    if (castEnabled && draft.type === "external-page") {
+      return {
+        success: false,
+        message: `A opção ${sources.length + 1} abre uma página externa e não pode ser transmitida pelo CanalMix.`,
       };
     }
     if (

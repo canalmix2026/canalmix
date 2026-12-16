@@ -1,6 +1,7 @@
 import type { EmbedSourceType } from "@/lib/channel-embed-sources";
 
 export type ChannelPlayerMode =
+  | "external"
   | "mpeg-dash"
   | "mpeg-ts"
   | "hls"
@@ -11,6 +12,10 @@ export function getChannelPlayerMode(
   sourceType: EmbedSourceType | undefined,
   src: string,
 ): ChannelPlayerMode {
+  if (sourceType === "external-page") {
+    return "external";
+  }
+
   if (sourceType === "mpeg-dash") {
     return "mpeg-dash";
   }

@@ -1,6 +1,7 @@
 .env*
 /tmp
 /artifacts
+/data/game-schedules/*.sql
 /test-results
 /playwright-report
 *.tsbuildinfo

@@ -3,7 +3,8 @@ export type EmbedSourceType =
   | "iframe-url"
   | "iframe-code"
   | "mpeg-dash"
-  | "mpeg-ts";
+  | "mpeg-ts"
+  | "external-page";
 
 export type EmbedSourceContent =
   | { url: string }
@@ -59,12 +60,14 @@ export const EMBED_SOURCE_TYPE_LABELS: Record<EmbedSourceType, string> = {
   "iframe-code": "Código iframe",
   "mpeg-dash": "MPEG-DASH (MPD)",
   "mpeg-ts": "MPEG-TS ao vivo (.ts)",
+  "external-page": "Abrir p\u00e1gina externamente",
 };
 
 export const DEFAULT_IFRAME_ALLOW =
   "autoplay; encrypted-media; picture-in-picture; fullscreen";
 
-// Player scripts and presentation stay available; popups and top-level navigation do not.
+// These are the only sandbox capabilities needed by the configured video players.
+// Popups and navigation of the top-level CanalMix page intentionally stay disabled.
 export const DEFAULT_IFRAME_SANDBOX =
   "allow-scripts allow-same-origin allow-presentation";
 

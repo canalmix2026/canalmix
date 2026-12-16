@@ -163,6 +163,37 @@ test.afterAll(async () => {
   }
 });
 
+test("Modo TV fecha o relato no mesmo contexto e devolve o foco ao player", async ({ page }) => {
+  await page.route("https://player.canalmix.test/**", fulfillEmbedDocument);
+  await page.addInitScript(() => {
+    localStorage.removeItem("canalmix.channel-library.v1");
+    localStorage.removeItem("canalmix.tv.selection.v1");
+  });
+  await page.goto("/tv");
+  const continueWatching = page.getByRole("button", { name: "Continuar assistindo" });
+  if (await continueWatching.isVisible().catch(() => false)) await continueWatching.click();
+  await page.getByRole("searchbox", { name: "Buscar canal pelo nome" }).fill(issueChannel.name);
+  const channelRow = page.locator(".tv-shell__channel-select");
+  await channelRow.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.locator(".tv-shell__now-playing h2")).toHaveText(issueChannel.name);
+
+  const reportButton = page.getByRole("button", { name: "Reportar problema" });
+  await reportButton.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Reportar problema" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole("checkbox").first()).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(dialog).toHaveCount(0);
+  await expect(reportButton).toBeFocused();
+  await expect(page.getByTitle("Player do canal " + issueChannel.name)).toHaveAttribute("src", issueChannel.embedUrls[0]);
+
+  await page.keyboard.press("ArrowLeft");
+  await expect(channelRow).toBeFocused();
+  await expect(page.locator(".tv-shell__now-playing h2")).toHaveText(issueChannel.name);
+});
+
 test("reports persist exact options, resolution, anonymous and TV flows locally", async ({
   page,
   browser,
@@ -291,7 +322,9 @@ test("reports persist exact options, resolution, anonymous and TV flows locally"
   await tvPage.goto(tvUrl);
   const tvPlayer = tvPage.getByTitle("Player do canal " + issueChannel.name);
   const reportButton = tvPage.getByRole("button", { name: "Reportar problema" });
-  await expect(tvPage.getByRole("button", { name: "Opção 1" })).toBeFocused();
+  const firstTvOption = tvPage.getByRole("button", { name: "Opção 1" });
+  await firstTvOption.focus();
+  await expect(firstTvOption).toBeFocused();
   await tvPage.keyboard.press("ArrowRight");
   await expect(tvPage.getByRole("button", { name: "Opção 2" })).toHaveAttribute(
     "aria-pressed",
@@ -308,14 +341,19 @@ test("reports persist exact options, resolution, anonymous and TV flows locally"
   const tvCheckboxes = tvDialog.getByRole("checkbox");
   await expect(tvCheckboxes.nth(1)).toBeFocused();
   await tvPage.keyboard.press("ArrowLeft");
+  await expect(tvDialog).toHaveCount(0);
+  await expect(reportButton).toBeFocused();
+  await tvPage.keyboard.press("Enter");
+  await expect(tvCheckboxes.nth(1)).toBeFocused();
+  await tvPage.keyboard.press("ArrowUp");
   await tvPage.keyboard.press("Enter");
   await expect(tvCheckboxes.nth(0)).toBeChecked();
+  await tvPage.keyboard.press("ArrowDown");
   await tvPage.keyboard.press("ArrowRight");
-  await tvPage.keyboard.press("Enter");
   await expect(tvCheckboxes.nth(1)).not.toBeChecked();
-  await tvPage.keyboard.press("ArrowRight");
-  await tvPage.keyboard.press("ArrowRight");
-  await tvPage.keyboard.press("ArrowRight");
+  await tvPage.keyboard.press("ArrowDown");
+  await tvPage.keyboard.press("ArrowDown");
+  await tvPage.keyboard.press("ArrowDown");
   await expect(tvDialog.getByRole("button", { name: "Enviar relato" })).toBeFocused();
   await tvPage.keyboard.press("Enter");
   await expect(tvDialog.getByRole("heading", { name: "Relato recebido" })).toBeVisible();

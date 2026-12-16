@@ -13,7 +13,7 @@ export default function AboutPage() {
     <>
       <SiteHeader />
       <main className="about-page">
-        <Link className="back-link" href="/">
+        <Link className="back-link" href="/inicio">
           <ArrowLeft aria-hidden="true" size={18} />
           <span>Voltar ao CanalMix</span>
         </Link>

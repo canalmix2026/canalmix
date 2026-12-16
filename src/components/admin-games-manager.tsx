@@ -11,7 +11,10 @@ import type { ChannelCardData } from "@/lib/channels";
 import type { GameBroadcastData, GameScheduleData } from "@/lib/games";
 import type { TeamScheduleData } from "@/lib/teams";
 import type { GameCountry } from "@/lib/game-countries";
-import { normalizeYouTubeVideoUrl } from "@/lib/youtube-video";
+import {
+  normalizeYouTubeExternalUrl,
+  normalizeYouTubeVideoUrl,
+} from "@/lib/youtube-video";
 import {
   BRASILIA_TIME_ZONE,
   brasiliaDateTimeToUtc,
@@ -26,7 +29,8 @@ type BroadcastDraft = {
   countryName: string;
   broadcasterName: string;
   channelId: string | null;
-  youtubeVideoUrl: string;
+  youtubeEmbedUrl: string;
+  youtubeExternalUrl: string;
   isPrimary: boolean;
 };
 
@@ -38,7 +42,8 @@ function draftBroadcast(broadcast: GameBroadcastData, index: number): BroadcastD
     countryName: broadcast.countryName,
     broadcasterName: broadcast.broadcasterName,
     channelId: broadcast.channelId,
-    youtubeVideoUrl: broadcast.youtubeVideoUrl ?? "",
+    youtubeEmbedUrl: broadcast.youtubeEmbedUrl ?? "",
+    youtubeExternalUrl: broadcast.youtubeExternalUrl ?? "",
     isPrimary: broadcast.isPrimary,
   };
 }
@@ -51,7 +56,8 @@ function newBroadcast(index: number): BroadcastDraft {
     countryName: "Brasil",
     broadcasterName: "",
     channelId: null,
-    youtubeVideoUrl: "",
+    youtubeEmbedUrl: "",
+    youtubeExternalUrl: "",
     isPrimary: false,
   };
 }
@@ -403,9 +409,15 @@ function GameForm({
       setMessageIsError(true);
       return;
     }
-    if (broadcasts.some((row) => row.youtubeVideoUrl.trim() && !normalizeYouTubeVideoUrl(row.youtubeVideoUrl))) {
+    if (broadcasts.some((row) => row.youtubeEmbedUrl.trim() && !normalizeYouTubeVideoUrl(row.youtubeEmbedUrl))) {
       setPending(false);
-      setMessage("Cole um link válido de vídeo ou transmissão do YouTube.");
+      setMessage("Cole um link válido do YouTube para incorporar o player.");
+      setMessageIsError(true);
+      return;
+    }
+    if (broadcasts.some((row) => row.youtubeExternalUrl.trim() && !normalizeYouTubeExternalUrl(row.youtubeExternalUrl))) {
+      setPending(false);
+      setMessage("Cole um link válido do YouTube para abrir externamente.");
       setMessageIsError(true);
       return;
     }
@@ -429,7 +441,8 @@ function GameForm({
         countryName: row.countryName,
         broadcasterName: row.broadcasterName,
         channelId: row.channelId,
-        youtubeVideoUrl: normalizeYouTubeVideoUrl(row.youtubeVideoUrl) ?? "",
+        youtubeEmbedUrl: normalizeYouTubeVideoUrl(row.youtubeEmbedUrl) ?? "",
+        youtubeExternalUrl: normalizeYouTubeExternalUrl(row.youtubeExternalUrl) ?? "",
         isPrimary: row.isPrimary,
         sortOrder: index,
       })),
@@ -535,7 +548,7 @@ function GameForm({
 
         <fieldset className="game-form__section">
           <legend>Transmissões</legend>
-          <p className="game-form__section-note">Cadastre uma opção por linha e use “Adicionar emissora” para incluir mais transmissões. Em cada linha, você pode escolher um canal do catálogo e também informar um link do YouTube; os dois aparecerão na grade. O player do YouTube fica vinculado somente a esta partida.</p>
+          <p className="game-form__section-note">Cadastre uma opção por linha e use “Adicionar emissora” para incluir mais transmissões. Em cada linha, você pode escolher um canal do catálogo e informar separadamente o link para incorporar o player e o link externo do YouTube. Cada botão aparece na grade quando o respectivo link estiver preenchido.</p>
           <div aria-hidden="true" className="game-form__broadcast-headings">
             <span>País</span>
             <span>Emissora anunciada</span>
@@ -583,18 +596,32 @@ function GameForm({
                     value={row.channelId}
                   />
                 </label>
-                <label className="game-form__youtube-field">
-                  Link do YouTube para este jogo (opcional)
-                  <input
-                    autoComplete="url"
-                    inputMode="url"
-                    maxLength={2048}
-                    onChange={(event) => updateBroadcast(row.key, { youtubeVideoUrl: event.currentTarget.value })}
-                    placeholder="https://youtube.com/watch?v=... ou https://youtu.be/..."
-                    value={row.youtubeVideoUrl}
-                  />
-                  <small>O player aparece na grade pública e no Modo TV. O vídeo fica vinculado apenas a esta transmissão.</small>
-                </label>
+                <div className="game-form__youtube-fields">
+                  <label className="game-form__youtube-field">
+                    URL para incorporar o player (opcional)
+                    <input
+                      autoComplete="url"
+                      inputMode="url"
+                      maxLength={2048}
+                      onChange={(event) => updateBroadcast(row.key, { youtubeEmbedUrl: event.currentTarget.value })}
+                      placeholder="https://youtube.com/watch?v=..."
+                      value={row.youtubeEmbedUrl}
+                    />
+                    <small>Mostra o botão “Incorporar player” na grade pública e no Modo TV.</small>
+                  </label>
+                  <label className="game-form__youtube-field">
+                    URL para abrir externamente (opcional)
+                    <input
+                      autoComplete="url"
+                      inputMode="url"
+                      maxLength={2048}
+                      onChange={(event) => updateBroadcast(row.key, { youtubeExternalUrl: event.currentTarget.value })}
+                      placeholder="https://youtube.com/live/... ou https://youtu.be/..."
+                      value={row.youtubeExternalUrl}
+                    />
+                    <small>Abre o YouTube fora do site; no celular, o Android ou iOS pode encaminhar para o app.</small>
+                  </label>
+                </div>
                 <label className="game-form__primary-field">
                   <input
                     aria-label={"Canal principal " + (index + 1)}

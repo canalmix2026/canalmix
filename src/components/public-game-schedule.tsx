@@ -1,11 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import type { ChannelCardData } from "@/lib/channels";
 import type { GameBroadcastData, GameScheduleData } from "@/lib/games";
-import { normalizeYouTubeVideoUrl } from "@/lib/youtube-video";
+import {
+  normalizeYouTubeExternalUrl,
+  normalizeYouTubeVideoUrl,
+} from "@/lib/youtube-video";
 import {
   brasiliaDateKey,
   BRASILIA_TIME_ZONE,
@@ -23,12 +26,16 @@ type PublicGameScheduleProps = {
   previewCount?: number;
   showHeading?: boolean;
   showAllLink?: boolean;
+  headingEyebrow?: string;
+  headingTitle?: string;
+  onSelectChannel?: (channel: ChannelCardData) => void;
+  allowInlineYoutube?: boolean;
 };
 
 const TV_SCHEDULE_RETURN_KEY = "canalmix.catalog-return.tv.schedule";
 
 type TransmissionOption =
-  | { kind: "youtube"; broadcast: GameBroadcastData; embedUrl: string }
+  | { kind: "youtube"; broadcast: GameBroadcastData; embedUrl: string | null; externalUrl: string | null }
   | { kind: "channel"; broadcast: GameBroadcastData; channel: ChannelCardData };
 
 type BrazilianTransmissions =
@@ -81,14 +88,17 @@ function getBrazilianTransmissions(
   const options: TransmissionOption[] = [];
   const names: string[] = [];
   for (const broadcast of broadcasts) {
-    const embedUrl = normalizeYouTubeVideoUrl(broadcast.youtubeVideoUrl ?? "");
+    const embedUrl = normalizeYouTubeVideoUrl(broadcast.youtubeEmbedUrl ?? "");
+    const externalUrl = normalizeYouTubeExternalUrl(broadcast.youtubeExternalUrl ?? "");
     const channel = broadcast.channelId
       ? publishedChannels.get(broadcast.channelId)
       : undefined;
 
     const broadcastOptions: TransmissionOption[] = [];
     if (channel) broadcastOptions.push({ kind: "channel", broadcast, channel });
-    if (embedUrl) broadcastOptions.push({ kind: "youtube", broadcast, embedUrl });
+    if (embedUrl || externalUrl) {
+      broadcastOptions.push({ kind: "youtube", broadcast, embedUrl, externalUrl });
+    }
 
     if (broadcastOptions.length) {
       options.push(...broadcastOptions);
@@ -101,9 +111,6 @@ function getBrazilianTransmissions(
     if (name) names.push(name);
   }
 
-  const uniqueNames = [...new Map(
-    names.map((name) => [name.toLocaleLowerCase("pt-BR"), name]),
-  ).values()];
   options.sort((left, right) =>
     Number(right.broadcast.isPrimary) - Number(left.broadcast.isPrimary)
     || left.broadcast.sortOrder - right.broadcast.sortOrder,
@@ -114,18 +121,23 @@ function getBrazilianTransmissions(
   );
   if (channelOptions.length > 0) {
     const selectedChannel = channelOptions[0];
-    const otherChannelNames = channelOptions
-      .filter((option) => option !== selectedChannel)
+    const otherOptionNames = options
+      .filter((option): option is Extract<TransmissionOption, { kind: "channel" }> =>
+        option.kind === "channel" && option !== selectedChannel,
+      )
       .map((option) => option.broadcast.broadcasterName);
+    const uniqueNames = [...new Map(
+      [...names, ...otherOptionNames].map((name) => [name.toLocaleLowerCase("pt-BR"), name]),
+    ).values()];
     const youtubeOptions = options.filter(
       (option): option is Extract<TransmissionOption, { kind: "youtube" }> => option.kind === "youtube",
     );
-    const channelNames = [...new Map(
-      [...uniqueNames, ...otherChannelNames].map((name) => [name.toLocaleLowerCase("pt-BR"), name]),
-    ).values()];
-    return { kind: "available", options: [selectedChannel, ...youtubeOptions], names: channelNames };
+    return { kind: "available", options: [selectedChannel, ...youtubeOptions], names: uniqueNames };
   }
 
+  const uniqueNames = [...new Map(
+    names.map((name) => [name.toLocaleLowerCase("pt-BR"), name]),
+  ).values()];
   if (options.length) return { kind: "available", options, names: uniqueNames };
   return uniqueNames.length
     ? { kind: "names", names: uniqueNames }
@@ -139,6 +151,10 @@ export function PublicGameSchedule({
   previewCount,
   showHeading = true,
   showAllLink = true,
+  headingEyebrow = "Próximos eventos",
+  headingTitle = "Grade de jogos",
+  onSelectChannel,
+  allowInlineYoutube = true,
 }: PublicGameScheduleProps) {
   const [scheduleClock, setScheduleClock] = useState<number | null>(null);
   const [activeYoutubeBroadcastId, setActiveYoutubeBroadcastId] = useState<string | null>(null);
@@ -193,8 +209,8 @@ export function PublicGameSchedule({
       {showHeading && (
         <header className="public-game-schedule__heading">
           <div>
-            <p className="eyebrow">Próximos eventos</p>
-            <h2 id="public-game-schedule-title">Grade de jogos</h2>
+            <p className="eyebrow">{headingEyebrow}</p>
+            <h2 id="public-game-schedule-title">{headingTitle}</h2>
           </div>
           {showAllLink && (
             <Link
@@ -204,6 +220,9 @@ export function PublicGameSchedule({
               data-schedule-focus="full-schedule"
               data-slug={mode === "tv" ? "full-schedule" : undefined}
               data-tv-schedule-item={mode === "tv" ? "" : undefined}
+              data-tv-nav-content={mode === "tv" ? "" : undefined}
+              data-tv-iptv-item={mode === "tv" ? "" : undefined}
+              data-tv-iptv-key={mode === "tv" ? "full-schedule" : undefined}
               href={mode === "tv" ? "/grade?from=tv" : "/grade"}
               onClick={() => rememberTvFocus(mode, "full-schedule")}
             >
@@ -226,9 +245,9 @@ export function PublicGameSchedule({
               <div className="public-game-schedule__list">
                 {dayGames.map((game) => {
                   const transmission = getBrazilianTransmissions(game, publishedChannels);
-                  const activeYoutube = transmission.kind === "available"
+                  const activeYoutube = allowInlineYoutube && transmission.kind === "available"
                     ? transmission.options.find((option): option is Extract<TransmissionOption, { kind: "youtube" }> =>
-                      option.kind === "youtube" && option.broadcast.id === activeYoutubeBroadcastId,
+                      option.kind === "youtube" && Boolean(option.embedUrl) && option.broadcast.id === activeYoutubeBroadcastId,
                     )
                     : undefined;
 
@@ -259,6 +278,30 @@ export function PublicGameSchedule({
 
                               if (option.kind === "channel") {
                                 const href = `/canais/${encodeURIComponent(option.channel.slug)}?${mode === "tv" ? "from=tv&" : ""}voltar=historico&origem=schedule`;
+                                if (mode === "tv" && onSelectChannel) {
+                                  return (
+                                    <button
+                                      aria-label={`Assistir no ${option.channel.name}`}
+                                      className="public-game-row__watch"
+                                      data-catalog-card=""
+                                      data-list-section="schedule"
+                                      data-schedule-focus={watchSlug}
+                                      data-slug={watchSlug}
+                                      data-tv-schedule-item=""
+                                      data-tv-nav-content=""
+                                      data-tv-iptv-item=""
+                                      data-tv-iptv-key={watchSlug}
+                                      key={`${option.broadcast.id}-channel`}
+                                      onClick={() => {
+                                        rememberTvFocus(mode, watchSlug);
+                                        onSelectChannel(option.channel);
+                                      }}
+                                      type="button"
+                                    >
+                                      Assistir no {option.channel.name}
+                                    </button>
+                                  );
+                                }
                                 return (
                                   <Link
                                     aria-label={`Assistir no ${option.channel.name}`}
@@ -268,6 +311,9 @@ export function PublicGameSchedule({
                                     data-schedule-focus={watchSlug}
                                     data-slug={mode === "tv" ? watchSlug : undefined}
                                     data-tv-schedule-item={mode === "tv" ? "" : undefined}
+                                    data-tv-nav-content={mode === "tv" ? "" : undefined}
+                                    data-tv-iptv-item={mode === "tv" ? "" : undefined}
+                                    data-tv-iptv-key={mode === "tv" ? watchSlug : undefined}
                                     href={href}
                                     key={`${option.broadcast.id}-channel`}
                                     onClick={() => rememberTvFocus(mode, watchSlug)}
@@ -278,23 +324,58 @@ export function PublicGameSchedule({
                               }
 
                               const youtubePlayerOpen = activeYoutubeBroadcastId === option.broadcast.id;
+                              const embedWatchSlug = `${watchSlug}-embed`;
+                              const externalWatchSlug = `${watchSlug}-external`;
                               return (
-                                <button
-                                  aria-controls={`youtube-game-${game.id}`}
-                                  aria-expanded={youtubePlayerOpen}
-                                  aria-label={`Assistir no YouTube: ${option.broadcast.broadcasterName}`}
-                                  className="public-game-row__watch"
-                                  data-catalog-card={mode === "tv" ? "" : undefined}
-                                  data-list-section={mode === "tv" ? "schedule" : undefined}
-                                  data-schedule-focus={watchSlug}
-                                  data-slug={mode === "tv" ? watchSlug : undefined}
-                                  data-tv-schedule-item={mode === "tv" ? "" : undefined}
-                                  key={`${option.broadcast.id}-youtube`}
-                                  onClick={() => setActiveYoutubeBroadcastId(youtubePlayerOpen ? null : option.broadcast.id)}
-                                  type="button"
-                                >
-                                  {youtubePlayerOpen ? "Fechar player" : `Assistir no YouTube · ${option.broadcast.broadcasterName}`}
-                                </button>
+                                <Fragment key={`${option.broadcast.id}-youtube`}>
+                                  {option.embedUrl && allowInlineYoutube && (
+                                    <button
+                                      aria-controls={`youtube-game-${game.id}`}
+                                      aria-expanded={youtubePlayerOpen}
+                                      aria-label={`${youtubePlayerOpen ? "Fechar player incorporado" : "Incorporar player do YouTube"}: ${option.broadcast.broadcasterName}`}
+                                      className="public-game-row__watch"
+                                      data-catalog-card={mode === "tv" ? "" : undefined}
+                                      data-list-section={mode === "tv" ? "schedule" : undefined}
+                                      data-schedule-focus={embedWatchSlug}
+                                      data-slug={mode === "tv" ? embedWatchSlug : undefined}
+                                      data-tv-schedule-item={mode === "tv" ? "" : undefined}
+                                      data-tv-nav-content={mode === "tv" ? "" : undefined}
+                                      data-tv-iptv-item={mode === "tv" ? "" : undefined}
+                                      data-tv-iptv-key={mode === "tv" ? embedWatchSlug : undefined}
+                                      onClick={() => setActiveYoutubeBroadcastId(youtubePlayerOpen ? null : option.broadcast.id)}
+                                      type="button"
+                                    >
+                                      {option.broadcast.broadcasterName.replace(/youtube/gi, "YouTube")}
+                                    </button>
+                                  )}
+                                  {option.externalUrl && (
+                                    <a
+                                      aria-label={`Abrir transmissão de ${option.broadcast.broadcasterName} no YouTube`}
+                                      className="public-game-row__watch public-game-row__watch--external"
+                                      data-canalmix-allow-external=""
+                                      data-catalog-card={mode === "tv" ? "" : undefined}
+                                      data-list-section={mode === "tv" ? "schedule" : undefined}
+                                      data-schedule-focus={externalWatchSlug}
+                                      data-slug={mode === "tv" ? externalWatchSlug : undefined}
+                                      data-tv-schedule-item={mode === "tv" ? "" : undefined}
+                                      data-tv-nav-content={mode === "tv" ? "" : undefined}
+                                      data-tv-iptv-item={mode === "tv" ? "" : undefined}
+                                      data-tv-iptv-key={mode === "tv" ? externalWatchSlug : undefined}
+                                      href={option.externalUrl}
+                                      onClick={() => rememberTvFocus(mode, externalWatchSlug)}
+                                      rel="noopener noreferrer"
+                                      target="_blank"
+                                    >
+                                      Abrir no YouTube · {option.broadcast.broadcasterName}
+                                      <ExternalLink aria-hidden="true" size={14} />
+                                    </a>
+                                  )}
+                                  {option.embedUrl && !allowInlineYoutube && !option.externalUrl && (
+                                    <span className="public-game-row__broadcasters">
+                                      {option.broadcast.broadcasterName}
+                                    </span>
+                                  )}
+                                </Fragment>
                               );
                             })}
                             {transmission.names.length > 0 && (
@@ -307,7 +388,7 @@ export function PublicGameSchedule({
                           <span className="public-game-row__unconfirmed">Transmissão a confirmar</span>
                         )}
                       </div>
-                      {activeYoutube?.kind === "youtube" && (
+                      {activeYoutube?.embedUrl && (
                         <div
                           aria-label={`Player do jogo ${game.homeTeam} x ${game.awayTeam}`}
                           className="public-game-row__youtube-player"

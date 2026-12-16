@@ -15,7 +15,6 @@ type EmbedFrameProps = {
   src: string;
   title: string;
   allow?: string;
-  allowFullScreen?: boolean;
   frameRef?: Ref<HTMLIFrameElement>;
 } & Omit<
   IframeHTMLAttributes<HTMLIFrameElement>,
@@ -26,20 +25,17 @@ export function EmbedFrame({
   src,
   title,
   allow,
-  allowFullScreen,
   frameRef,
   ...attributes
 }: EmbedFrameProps) {
   const safeAttributes = { ...attributes } as IframeHTMLAttributes<HTMLIFrameElement>;
   delete safeAttributes.sandbox;
-  const fullscreenEnabled = allowFullScreen ?? true;
   const allowPolicy = Array.from(new Set([
     ...DEFAULT_IFRAME_ALLOW.split(";"),
     ...(allow ?? "").split(";"),
   ].map((permission) => permission.trim().split(/[=\s]/, 1)[0].toLowerCase())
     .filter((permission) =>
-      ALLOWED_IFRAME_PERMISSIONS.has(permission) &&
-      (fullscreenEnabled || permission !== "fullscreen"),
+      ALLOWED_IFRAME_PERMISSIONS.has(permission),
     ))).join("; ");
 
   return (
@@ -47,7 +43,7 @@ export function EmbedFrame({
       ref={frameRef}
       {...safeAttributes}
       allow={allowPolicy}
-      allowFullScreen={fullscreenEnabled}
+      allowFullScreen
       sandbox={DEFAULT_IFRAME_SANDBOX}
       src={src}
       title={title}

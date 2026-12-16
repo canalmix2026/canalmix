@@ -11,6 +11,7 @@ export function DashVideoPlayer({
   title,
   videoRef,
   muted,
+  showControls = true,
   onCanPlay,
   onPlaying,
   onVolumeChange,
@@ -19,6 +20,7 @@ export function DashVideoPlayer({
   title: string;
   videoRef: RefObject<HTMLVideoElement | null>;
   muted: boolean;
+  showControls?: boolean;
   onCanPlay: (event: SyntheticEvent<HTMLVideoElement>) => void;
   onPlaying?: () => void;
   onVolumeChange: (event: SyntheticEvent<HTMLVideoElement>) => void;
@@ -73,7 +75,7 @@ export function DashVideoPlayer({
         aria-label={title}
         autoPlay
         className="channel-player__video"
-        controls
+        controls={showControls}
         data-dash-status={status}
         muted={muted}
         onCanPlay={onCanPlay}

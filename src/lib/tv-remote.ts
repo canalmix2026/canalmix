@@ -2,6 +2,15 @@ export type TvRemoteKeyEvent = Pick<KeyboardEvent, "key" | "keyCode" | "which">;
 
 const ARROW_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
 
+export const TV_VERTICAL_REPEAT_INITIAL_DELAY_MS = 300;
+export const TV_VERTICAL_REPEAT_MAX_DURATION_MS = 12_000;
+
+export function getTvVerticalRepeatInterval(elapsedMs: number) {
+  if (elapsedMs >= 2_000) return 50;
+  if (elapsedMs >= 1_000) return 80;
+  return 120;
+}
+
 export function getTvRemoteKey(event: TvRemoteKeyEvent) {
   if (ARROW_KEYS.has(event.key)) {
     return event.key;
@@ -38,58 +47,4 @@ export function getTvRemoteKey(event: TvRemoteKeyEvent) {
     default:
       return event.key;
   }
-}
-
-export function focusNearestTvItem(
-  event: Pick<KeyboardEvent, "preventDefault" | "key" | "keyCode" | "which">,
-  activeElement: HTMLElement,
-  selector: string,
-) {
-  const key = getTvRemoteKey(event);
-  const direction = {
-    ArrowLeft: [-1, 0],
-    ArrowRight: [1, 0],
-    ArrowUp: [0, -1],
-    ArrowDown: [0, 1],
-  }[key];
-  if (!direction) {
-    return false;
-  }
-
-  const active = activeElement.closest<HTMLElement>(selector);
-  if (!active) {
-    return false;
-  }
-
-  const items = Array.from(document.querySelectorAll<HTMLElement>(selector)).filter(
-    (item) =>
-      item !== active &&
-      item.getClientRects().length > 0 &&
-      !item.hasAttribute("disabled") &&
-      item.getAttribute("aria-disabled") !== "true" &&
-      !item.closest('[hidden], [aria-hidden="true"]'),
-  );
-  const rect = active.getBoundingClientRect();
-  const currentX = rect.left + rect.width / 2;
-  const currentY = rect.top + rect.height / 2;
-  const [dx, dy] = direction;
-  const next = items
-    .map((item) => {
-      const candidate = item.getBoundingClientRect();
-      const deltaX = candidate.left + candidate.width / 2 - currentX;
-      const deltaY = candidate.top + candidate.height / 2 - currentY;
-      const forward = dx ? deltaX * dx : deltaY * dy;
-      const cross = dx ? Math.abs(deltaY) : Math.abs(deltaX);
-      return { item, score: forward > 0 ? forward + cross * 1.7 : Number.POSITIVE_INFINITY };
-    })
-    .filter((candidate) => Number.isFinite(candidate.score))
-    .sort((first, second) => first.score - second.score)[0]?.item;
-
-  if (!next) {
-    return false;
-  }
-
-  event.preventDefault();
-  next.focus();
-  return true;
 }

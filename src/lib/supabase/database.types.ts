@@ -34,6 +34,7 @@ export type GameBroadcastRow = {
   broadcaster_name: string;
   channel_id: string | null;
   youtube_video_url: string | null;
+  youtube_external_url: string | null;
   sort_order: number;
   is_primary: boolean;
   created_at: string;
@@ -99,6 +100,7 @@ export type PixDonationSettingsRow = {
   id: boolean;
   pix_key: string;
   receiver_name: string;
+  receiver_city: string;
   is_active: boolean;
   preset_amount_1_cents: number;
   preset_amount_2_cents: number;
@@ -161,6 +163,7 @@ export type Database = {
           id?: boolean;
           pix_key?: string;
           receiver_name?: string;
+          receiver_city?: string;
           is_active?: boolean;
           preset_amount_1_cents?: number;
           preset_amount_2_cents?: number;
@@ -171,6 +174,7 @@ export type Database = {
           id?: boolean;
           pix_key?: string;
           receiver_name?: string;
+          receiver_city?: string;
           is_active?: boolean;
           preset_amount_1_cents?: number;
           preset_amount_2_cents?: number;
@@ -413,6 +417,7 @@ export type Database = {
           broadcaster_name: string;
           channel_id?: string | null;
           youtube_video_url?: string | null;
+          youtube_external_url?: string | null;
           sort_order?: number;
           is_primary?: boolean;
           created_at?: string;
@@ -425,6 +430,7 @@ export type Database = {
           broadcaster_name?: string;
           channel_id?: string | null;
           youtube_video_url?: string | null;
+          youtube_external_url?: string | null;
           sort_order?: number;
           is_primary?: boolean;
         }

@@ -41,3 +41,8 @@ export function normalizeYouTubeVideoUrl(value: string): string | null {
   const videoId = getYouTubeVideoId(value);
   return videoId ? `https://www.youtube-nocookie.com/embed/${videoId}` : null;
 }
+
+export function normalizeYouTubeExternalUrl(value: string): string | null {
+  const videoId = getYouTubeVideoId(value);
+  return videoId ? `https://www.youtube.com/watch?v=${videoId}` : null;
+}

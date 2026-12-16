@@ -8,7 +8,7 @@ export async function getPublicPixDonationSettings(): Promise<[number, number, n
 
   const { data, error } = await supabase
     .from("pix_donation_settings")
-    .select("pix_key, receiver_name, is_active, preset_amount_1_cents, preset_amount_2_cents, preset_amount_3_cents")
+    .select("pix_key, receiver_name, receiver_city, is_active, preset_amount_1_cents, preset_amount_2_cents, preset_amount_3_cents")
     .eq("id", true)
     .eq("is_active", true)
     .maybeSingle();
@@ -17,6 +17,7 @@ export async function getPublicPixDonationSettings(): Promise<[number, number, n
   if (!parsePixReceiverSettings({
     pixKey: data.pix_key,
     receiverName: data.receiver_name,
+    receiverCity: data.receiver_city,
   }).success) return null;
 
   return [data.preset_amount_1_cents, data.preset_amount_2_cents, data.preset_amount_3_cents];

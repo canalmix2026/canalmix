@@ -24,19 +24,20 @@ export async function POST(request: Request) {
 
   const { data, error } = await supabase
     .from("pix_donation_settings")
-    .select("pix_key, receiver_name, is_active")
+    .select("pix_key, receiver_name, receiver_city, is_active")
     .eq("id", true)
     .eq("is_active", true)
     .maybeSingle();
 
   if (error || !data) {
-    return NextResponse.json({ success: false, message: "O Pix não está disponível no momento." }, { status: 404 });
+    return NextResponse.json({ success: false, message: "O Pix não está configurado corretamente no momento." }, { status: 503 });
   }
 
   try {
     const code = generateStaticPixCode({
       pixKey: data.pix_key,
       receiverName: data.receiver_name,
+      receiverCity: data.receiver_city,
     }, amountCents);
     return NextResponse.json({
       success: true,

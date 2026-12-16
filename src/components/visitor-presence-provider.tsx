@@ -85,7 +85,7 @@ function getApproximateDeviceType(): OnlineVisitorSessionRow["device_type"] {
 }
 
 function getPageKey(pathname: string): OnlineVisitorSessionRow["page_key"] {
-  if (pathname === "/") return "home";
+  if (pathname === "/" || pathname === "/inicio") return "home";
   if (pathname === "/tv") return "tv";
   if (pathname === "/grade") return "schedule";
   if (pathname === "/privacidade") return "privacy";

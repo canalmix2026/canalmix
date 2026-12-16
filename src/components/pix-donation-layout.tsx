@@ -1,14 +1,38 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { Check, Copy, Heart, X } from "lucide-react";
 import { PixQrCode } from "@/components/pix-qr-code";
 import { formatPixAmount } from "@/lib/pix";
+import { copyPixCode as copyCodeToClipboard } from "@/lib/pix-clipboard";
+import { getTvRemoteKey } from "@/lib/tv-remote";
 
 type GeneratedPix = { code: string; amountCents: number; formattedAmount: string };
 
-const STORAGE_KEY = "canalmix.pix-donations.hidden.v1";
+const STORAGE_KEY = "canalmix.pix-donations.hidden.v2";
+const LEGACY_STORAGE_KEY = "canalmix.pix-donations.hidden.v1";
+
+function getDonationPreference() {
+  try {
+    const preference = window.localStorage.getItem(STORAGE_KEY);
+    if (preference === null && window.localStorage.getItem(LEGACY_STORAGE_KEY) === "hidden") {
+      window.localStorage.setItem(STORAGE_KEY, "hidden");
+      return "hidden";
+    }
+    return preference;
+  } catch {
+    return null;
+  }
+}
+
+function saveDonationPreference(preference: "open" | "hidden") {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, preference);
+  } catch {
+    // The panel still works when storage is unavailable in private or restricted browsers.
+  }
+}
 
 function formatCurrency(cents: number) {
   return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(cents / 100);
@@ -30,6 +54,8 @@ export function PixDonationLayout({
   const enabled = presetAmountsCents !== null;
   const presetAmounts = presetAmountsCents ?? [1000, 2000, 3000];
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const searchParamsKey = searchParams.toString();
   const [ready, setReady] = useState(false);
   const [open, setOpen] = useState(true);
   const [amount, setAmount] = useState(() => formatPixAmount(presetAmounts[0]));
@@ -41,8 +67,14 @@ export function PixDonationLayout({
   const [copied, setCopied] = useState(false);
   const supportButtonRef = useRef<HTMLButtonElement>(null);
   const firstAmountRef = useRef<HTMLButtonElement>(null);
+  const generatedCodeRef = useRef<HTMLTextAreaElement>(null);
   const restoreSupportFocusRef = useRef(false);
+  const externalReturnFocusRef = useRef<HTMLElement | null>(null);
   const focusOnOpenRef = useRef(false);
+  const previousPathnameRef = useRef(pathname);
+  const previousSearchParamsRef = useRef(searchParamsKey);
+  const autoOpenedOnHomeRef = useRef(false);
+  const historyNavigationToHomeRef = useRef(false);
 
   const fromTv = pathname === "/tv" || (
     pathname === "/grade" && typeof window !== "undefined" &&
@@ -50,36 +82,126 @@ export function PixDonationLayout({
   );
 
   useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      setOpen(window.localStorage.getItem(STORAGE_KEY) !== "hidden");
-      setReady(true);
-    });
-    return () => window.cancelAnimationFrame(frame);
+    const preference = getDonationPreference();
+    const explicitlyOpen = preference === "open";
+    const onHome = previousPathnameRef.current === "/inicio";
+    const onTv = previousPathnameRef.current === "/tv";
+    const navigation = window.performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    const returnedToHomeThroughHistory = onHome && navigation?.type === "back_forward";
+    const firstHomeVisit = onHome && preference === null;
+    if (onTv && enabled) {
+      setOpen(true);
+      focusOnOpenRef.current = true;
+      externalReturnFocusRef.current = document.querySelector<HTMLElement>(
+        ".tv-shell [data-tv-iptv-key='support']",
+      );
+      restoreSupportFocusRef.current = true;
+      saveDonationPreference("open");
+      window.dispatchEvent(new CustomEvent("canalmix:tv-donation-open", { detail: { automatic: true } }));
+    } else {
+      setOpen(!returnedToHomeThroughHistory && (explicitlyOpen || firstHomeVisit));
+    }
+    autoOpenedOnHomeRef.current = firstHomeVisit && !returnedToHomeThroughHistory;
+    setReady(true);
+  }, [enabled]);
+
+  useEffect(() => {
+    function handlePopState() {
+      historyNavigationToHomeRef.current =
+        window.location.pathname === "/inicio" && previousPathnameRef.current !== "/inicio";
+    }
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
   }, []);
 
   useEffect(() => {
-    function openDonationPanel() {
-      window.localStorage.setItem(STORAGE_KEY, "open");
+    if (!ready) return;
+    const previousPathname = previousPathnameRef.current;
+    const enteredTv = pathname === "/tv" && previousPathname !== "/tv";
+    const previousSearchParams = new URLSearchParams(previousSearchParamsRef.current);
+    const enteredHome = pathname === "/inicio" && previousPathname !== "/inicio";
+    const leftHome = previousPathname === "/inicio" && pathname !== "/inicio";
+    const returnedFromCategoryHome = pathname === "/inicio" && previousPathname === "/inicio" &&
+      searchParamsKey === "" && previousSearchParams.has("categoria");
+    if (enteredTv && enabled) {
+      focusOnOpenRef.current = true;
+      externalReturnFocusRef.current = document.querySelector<HTMLElement>(
+        ".tv-shell [data-tv-iptv-key='support']",
+      );
+      restoreSupportFocusRef.current = true;
+      saveDonationPreference("open");
       setOpen(true);
+      window.dispatchEvent(new CustomEvent("canalmix:tv-donation-open", { detail: { automatic: true } }));
+      window.requestAnimationFrame(() => firstAmountRef.current?.focus());
+    } else if (enteredHome) {
+      const preference = getDonationPreference();
+      if (historyNavigationToHomeRef.current) {
+        setOpen(false);
+        autoOpenedOnHomeRef.current = false;
+      } else {
+        setOpen(preference === "open" || preference === null);
+        autoOpenedOnHomeRef.current = preference === null;
+      }
+      historyNavigationToHomeRef.current = false;
+    } else if (returnedFromCategoryHome) {
+      const preference = getDonationPreference();
+      setOpen(preference === "open" || preference === null);
+      autoOpenedOnHomeRef.current = preference === null;
+    } else if (leftHome && autoOpenedOnHomeRef.current) {
+      setOpen(false);
+      autoOpenedOnHomeRef.current = false;
+    }
+    if (pathname !== "/inicio") historyNavigationToHomeRef.current = false;
+    previousPathnameRef.current = pathname;
+    previousSearchParamsRef.current = searchParamsKey;
+  }, [enabled, pathname, ready, searchParamsKey]);
+
+  useEffect(() => {
+    function handlePageShow(event: PageTransitionEvent) {
+      if (!event.persisted || window.location.pathname !== "/inicio") return;
+      setOpen(false);
+      autoOpenedOnHomeRef.current = false;
     }
 
-    window.addEventListener("canalmix:open-pix-donation", openDonationPanel);
-    return () => window.removeEventListener("canalmix:open-pix-donation", openDonationPanel);
+    window.addEventListener("pageshow", handlePageShow);
+    return () => window.removeEventListener("pageshow", handlePageShow);
   }, []);
 
   useEffect(() => {
     if (!ready) return;
     if (restoreSupportFocusRef.current && !open) {
       restoreSupportFocusRef.current = false;
-      supportButtonRef.current?.focus();
+      const returnTarget = externalReturnFocusRef.current;
+      externalReturnFocusRef.current = null;
+      (returnTarget?.isConnected ? returnTarget : supportButtonRef.current)?.focus();
     } else if (focusOnOpenRef.current && open) {
       focusOnOpenRef.current = false;
       firstAmountRef.current?.focus();
     }
   }, [open, ready]);
 
+  useLayoutEffect(() => {
+    function openDonationPanelFromTv(event: Event) {
+      if (!enabled) return;
+      const detail = (event as CustomEvent<{ automatic?: boolean; returnFocus?: unknown }>).detail;
+      externalReturnFocusRef.current =
+        detail?.returnFocus instanceof HTMLElement ? detail.returnFocus : null;
+      restoreSupportFocusRef.current = true;
+      focusOnOpenRef.current = fromTv;
+      updateOpen(true);
+      if (fromTv) {
+        window.dispatchEvent(new CustomEvent("canalmix:tv-donation-open", { detail: { automatic: false } }));
+      }
+    }
+
+    window.addEventListener("canalmix:open-pix-donation", openDonationPanelFromTv);
+    return () => window.removeEventListener("canalmix:open-pix-donation", openDonationPanelFromTv);
+  }, [enabled, fromTv]);
+
   function updateOpen(nextOpen: boolean) {
-    window.localStorage.setItem(STORAGE_KEY, nextOpen ? "open" : "hidden");
+    saveDonationPreference(nextOpen ? "open" : "hidden");
+    autoOpenedOnHomeRef.current = false;
     setOpen(nextOpen);
   }
 
@@ -132,18 +254,20 @@ export function PixDonationLayout({
 
   async function copyPixCode() {
     if (!generated) return;
-    try {
-      await navigator.clipboard.writeText(generated.code);
+    const copiedToClipboard = await copyCodeToClipboard(generated.code, generatedCodeRef.current);
+    if (copiedToClipboard) {
       setCopied(true);
       setMessage("Código Pix copiado.");
-    } catch {
-      setMessage("Não foi possível copiar automaticamente. Selecione e copie o código Pix.");
+    } else {
+      setCopied(false);
+      setMessage("O código completo ficou selecionado. Toque e mantenha pressionado para copiar.");
     }
   }
 
   function hidePanel() {
     restoreSupportFocusRef.current = true;
     updateOpen(false);
+      if (fromTv) window.dispatchEvent(new CustomEvent("canalmix:tv-donation-close"));
   }
 
   function showPanel() {
@@ -152,7 +276,19 @@ export function PixDonationLayout({
   }
 
   function handleTvNavigation(event: KeyboardEvent<HTMLDivElement>) {
-    if (fromTv && ["OK", "Accept", "Select"].includes(event.key)) {
+    const remoteKey = getTvRemoteKey(event.nativeEvent);
+    if (fromTv && open && remoteKey === "Back") {
+      if (event.key === "Backspace" && (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) hidePanel();
+      return;
+    }
+    if (fromTv && remoteKey === "Enter") {
+      if (event.repeat) {
+        event.preventDefault();
+        return;
+      }
       const active = event.target instanceof HTMLElement
         ? event.target.closest<HTMLElement>("[data-pix-tv-item]")
         : null;
@@ -162,7 +298,7 @@ export function PixDonationLayout({
       }
       return;
     }
-    if (!fromTv || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    if (!fromTv || !["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(remoteKey)) return;
     if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
     const active = (event.target as HTMLElement).closest<HTMLElement>("[data-pix-tv-item]");
     if (!active) return;
@@ -177,7 +313,7 @@ export function PixDonationLayout({
       ArrowRight: [1, 0],
       ArrowUp: [0, -1],
       ArrowDown: [0, 1],
-    }[event.key];
+    }[remoteKey];
     if (!direction) return;
     const [dx, dy] = direction;
     const next = items
@@ -200,7 +336,7 @@ export function PixDonationLayout({
 
   return (
     <div
-      className={`public-site-layout${ready && enabled && open ? " public-site-layout--donation-open" : ""}`}
+      className={`public-site-layout${pathname === "/" ? " public-site-layout--landing" : ""}${fromTv ? " public-site-layout--tv" : ""}${ready && enabled && open ? " public-site-layout--donation-open" : ""}`}
       onKeyDown={handleTvNavigation}
     >
       <div className="public-site-layout__main">{children}</div>
@@ -217,14 +353,14 @@ export function PixDonationLayout({
                 <header className="pix-tv__screen-header">
                   <h2 id="pix-donation-title">Curtiu o CanalMix?</h2>
                   <button
-                    aria-label="Ocultar painel de apoio"
+                    aria-label="Continuar assistindo"
                     className="pix-tv__hide"
                     data-pix-tv-item
                     onClick={hidePanel}
                     type="button"
                   >
                     <X aria-hidden="true" size={15} />
-                    <span>Ocultar</span>
+                    <span>Continuar assistindo</span>
                   </button>
                 </header>
 
@@ -276,7 +412,7 @@ export function PixDonationLayout({
                             setAmount(event.target.value);
                             clearGenerated();
                           }}
-                          placeholder="15,50"
+                          placeholder="4,99"
                           type="text"
                           value={otherAmount}
                         />
@@ -298,10 +434,10 @@ export function PixDonationLayout({
                     <section aria-label="Pix gerado" className="pix-tv__result">
                       <p className="pix-tv__generated-title"><Check aria-hidden="true" size={17} /> Pix gerado</p>
                       <p className="pix-tv__generated-amount">{formatCurrency(generated.amountCents)}</p>
-                      <PixQrCode value={generated.code} size={152} />
+                      <PixQrCode value={generated.code} />
                       <label className="pix-tv__copy-label">
                         <span>Pix Copia e Cola</span>
-                        <textarea aria-label="Código Pix Copia e Cola" readOnly value={generated.code} />
+                        <textarea aria-label="Código Pix Copia e Cola" readOnly ref={generatedCodeRef} value={generated.code} />
                       </label>
                       <button
                         className="pix-tv__copy"
@@ -333,7 +469,7 @@ export function PixDonationLayout({
         </aside>
       )}
 
-      {ready && enabled && !open && (
+      {ready && enabled && !fromTv && !open && (
         <button
           aria-label="Apoiar o CanalMix via Pix"
           className="pix-donation-launcher"

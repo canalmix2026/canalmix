@@ -59,6 +59,7 @@ export function MpegTsVideoPlayer({
   title,
   videoRef,
   muted,
+  showControls = true,
   onCanPlay,
   onPlaying,
   onVolumeChange,
@@ -67,6 +68,7 @@ export function MpegTsVideoPlayer({
   title: string;
   videoRef: RefObject<HTMLVideoElement | null>;
   muted: boolean;
+  showControls?: boolean;
   onCanPlay(event: SyntheticEvent<HTMLVideoElement>): void;
   onPlaying?(): void;
   onVolumeChange(event: SyntheticEvent<HTMLVideoElement>): void;
@@ -273,7 +275,7 @@ export function MpegTsVideoPlayer({
         aria-label={title}
         autoPlay
         className="channel-player__video"
-        controls
+        controls={showControls}
         data-mpegts-status={status}
         muted={muted}
         onCanPlay={onCanPlay}

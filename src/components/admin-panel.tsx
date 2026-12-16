@@ -217,6 +217,9 @@ function ChannelForm({
 
   function testEmbedOption(index: number) {
     const source = embedSources[index];
+    if (source.type === "external-page") {
+      return;
+    }
     const iframe = source.type === "iframe-code"
       ? parseEmbedIframeCode(source.iframeCode)
       : null;
@@ -288,6 +291,9 @@ function ChannelForm({
         <p className="channel-form__hint">
           MPEG-TS (.ts) precisa ser um fluxo contínuo. Se a origem entrega segmentos separados, use a playlist HLS (.m3u8), que informa a ordem e o próximo segmento. Em páginas HTTPS, a origem também precisa oferecer HTTPS e permitir CORS.
         </p>
+        <p className="channel-form__hint">
+          {"Para p\u00e1ginas externas, somente a URL original HTTP ou HTTPS ser\u00e1 salva e aberta; c\u00f3digo PHP ou HTML do formul\u00e1rio n\u00e3o ser\u00e1 executado."}
+        </p>
         <div className="channel-form__stream-options">
           {embedSources.map((source, index) => {
             const previewUrl = getDraftUrl(source);
@@ -320,6 +326,7 @@ function ChannelForm({
                       const next = {
                         ...source,
                         type,
+                        ...(type === "external-page" ? { castEnabled: false } : {}),
                         ...(source.isNew && ["direct-url", "mpeg-dash", "mpeg-ts"].includes(type)
                           ? { castEnabled: true }
                           : {}),
@@ -328,6 +335,8 @@ function ChannelForm({
                         next.iframeCode = iframeCodeForUrl(next.url);
                       }
                       updateOption(index, next);
+                      setPreview(null);
+                      setPreviewError("");
                     }}
                     value={source.type}
                   >
@@ -383,7 +392,7 @@ function ChannelForm({
                       id={`channel-embed-${source.id}`}
                       onChange={(event) => updateOption(index, { url: event.currentTarget.value })}
                       placeholder={
-                        source.type === "direct-url" || source.type === "mpeg-dash" || source.type === "mpeg-ts"
+                        source.type === "direct-url" || source.type === "mpeg-dash" || source.type === "mpeg-ts" || source.type === "external-page"
                           ? "https:// ou http://"
                           : "https://"
                       }
@@ -392,7 +401,7 @@ function ChannelForm({
                       value={source.url}
                     />
                   )}
-                  {source.type !== "iframe-code" && (
+                  {source.type !== "iframe-code" && source.type !== "external-page" && (
                     <button
                       aria-label={`Detectar tipo da opção ${index + 1}`}
                       className="outline-action"
@@ -408,7 +417,7 @@ function ChannelForm({
                       <Search aria-hidden="true" size={15} />Detectar tipo
                     </button>
                   )}
-                  <button aria-label={`Testar Opção ${index + 1}`} className="outline-action" disabled={previewPending} onClick={() => testEmbedOption(index)} type="button"><Play aria-hidden="true" size={15} fill="currentColor" />Testar</button>
+                  <button aria-label={`Testar Opção ${index + 1}`} className="outline-action" disabled={previewPending} hidden={source.type === "external-page"} onClick={() => testEmbedOption(index)} type="button"><Play aria-hidden="true" size={15} fill="currentColor" />Testar</button>
                   <button aria-label={(source.active ? "Ocultar" : "Reativar") + ` Opção ${index + 1}`} className="outline-action" disabled={Boolean(sourcePendingId)} onClick={() => void setOptionVisibility(index, !source.active)} type="button">{source.active ? "Ocultar" : "Reativar"}</button>
                   {embedSources.length > 1 && (
                     <button
@@ -424,13 +433,16 @@ function ChannelForm({
                   <legend>Transmissão para TV</legend>
                   <label className="channel-form__cast-toggle">
                     <input
-                      checked={source.castEnabled}
+                      checked={source.castEnabled && source.type !== "external-page"}
+                      disabled={source.type === "external-page"}
                       onChange={(event) => updateOption(index, { castEnabled: event.currentTarget.checked })}
                       type="checkbox"
                     />
                     <span>Disponibilizar esta opção no Google Cast</span>
                   </label>
-                  {source.castEnabled && (
+                  {source.type === "external-page" ? (
+                    <p className="channel-form__hint">Páginas abertas externamente não podem ser enviadas ao receptor.</p>
+                  ) : source.castEnabled ? (
                     <div className="channel-form__cast-fields">
                       <label>
                         URL HTTPS direta da mídia autorizada
@@ -475,15 +487,17 @@ function ChannelForm({
                         </select>
                       </label>
                     </div>
-                  )}
+                  ) : null}
                   <p className="channel-form__hint">
                     {source.type === "iframe-url" || source.type === "iframe-code"
                       ? "O iframe só transmite se o fornecedor disponibilizar uma URL de mídia HTTPS autorizada. A URL da página incorporada nunca é enviada como vídeo."
-                      : "A TV acessa a URL da mídia diretamente. Formato, CORS, autenticação e validade do link dependem da origem."}
+                      : "A URL da mídia vai diretamente do navegador ao receptor. O dispositivo e a origem precisam aceitar o formato, CORS e autenticação configurados."}
                   </p>
                 </fieldset>
                 <p className="channel-form__hint">
-                  {source.type === "direct-url"
+                  {source.type === "external-page"
+                    ? "A URL ser\u00e1 aberta diretamente. O conte\u00fado PHP ou HTML n\u00e3o ser\u00e1 executado pelo CanalMix."
+                    : source.type === "direct-url"
                     ? "Arquivos de vídeo compatíveis usam reprodução nativa; URLs M3U8 usam o player HLS."
                     : source.type === "mpeg-dash"
                       ? "Manifestos MPD são reproduzidos com dash.js."
@@ -495,7 +509,9 @@ function ChannelForm({
                 </p>
                 {isHttp && (
                   <p className="channel-form__hint" role="status">
-                    {source.type === "iframe-url" || source.type === "iframe-code"
+                    {source.type === "external-page"
+                      ? "O site de destino fornece a reprodu\u00e7\u00e3o e os controles da transmiss\u00e3o."
+                      : source.type === "iframe-url" || source.type === "iframe-code"
                       ? "Páginas incorporadas precisam usar HTTPS."
                       : "Esta fonte usa HTTP. Se o navegador bloquear a reprodução em uma página HTTPS, a origem precisa oferecer HTTPS."}
                   </p>
@@ -557,7 +573,6 @@ function ChannelForm({
                 title={previewIframe?.title || "Prévia do player do canal " + (channel?.name || "novo")}
                 referrerPolicy={preview.referrerPolicy}
                 allow={preview.source.type === "iframe-code" ? previewIframe?.allow ?? "" : undefined}
-                allowFullScreen={preview.source.type === "iframe-code" ? previewIframe?.allowFullscreen ?? false : undefined}
               />
             )}
             {preview.url.toLowerCase().startsWith("http://") && (

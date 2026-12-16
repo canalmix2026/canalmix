@@ -76,6 +76,36 @@ function getEffectiveTarget(target: string) {
     .toLowerCase();
 }
 
+function isAllowedConfiguredDownloadLink(
+  anchor: HTMLAnchorElement,
+  href: string,
+  target = anchor.getAttribute("target") ?? "",
+) {
+  if (
+    window.location.pathname !== "/" ||
+    !anchor.matches("a.landing-download-link") ||
+    !anchor.hasAttribute("data-canalmix-allow-download") ||
+    getEffectiveTarget(target) !== "_self"
+  ) {
+    return false;
+  }
+
+  const url = resolveUrl(href, window.location.href);
+  const whitelist = anchor.closest<HTMLElement>("[data-canalmix-download-whitelist]")
+    ?.getAttribute("data-canalmix-download-whitelist");
+  if (!url || url.protocol !== "https:" || !whitelist) return false;
+
+  try {
+    const configuredUrls = JSON.parse(whitelist) as unknown;
+    return Array.isArray(configuredUrls) && configuredUrls.some((value) => {
+      if (typeof value !== "string") return false;
+      return resolveUrl(value, window.location.href)?.href === url.href;
+    });
+  } catch {
+    return false;
+  }
+}
+
 function blockEvent(event: Event) {
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -176,6 +206,18 @@ export function CanalMixPlayerProtection() {
         return;
       }
 
+      if (isAllowedConfiguredDownloadLink(anchor, href, originalTarget)) {
+        if (!anchor.hasAttribute("href")) restoreManagedHref(anchor, href);
+        anchor.removeAttribute(BLOCKED_HREF_ATTRIBUTE);
+        restoreManagedLinkState(anchor);
+        anchor.removeAttribute(BLOCKED_TARGET_ATTRIBUTE);
+        anchor.removeAttribute(BLOCKED_REL_ATTRIBUTE);
+        if (anchor.getAttribute("target")?.trim().toLowerCase() !== "_self") {
+          anchor.setAttribute("target", "_self");
+        }
+        return;
+      }
+
       const url = resolveUrl(href, document.baseURI);
       if (isHttpUrl(url) && url.origin === window.location.origin) {
         if (!anchor.hasAttribute("href")) restoreManagedHref(anchor, href);
@@ -263,6 +305,21 @@ export function CanalMixPlayerProtection() {
         return;
       }
 
+      const originalTarget = anchor.getAttribute("target") ?? "";
+      if (isAllowedConfiguredDownloadLink(anchor, href, originalTarget)) {
+        if (
+          event.type === "auxclick" ||
+          (event instanceof MouseEvent && (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey))
+        ) {
+          blockEvent(event);
+          return;
+        }
+        if (anchor.getAttribute("target")?.trim().toLowerCase() !== "_self") {
+          anchor.setAttribute("target", "_self");
+        }
+        return;
+      }
+
       const url = resolveUrl(anchor.href, window.location.href);
       if (!isHttpUrl(url) || url.origin !== window.location.origin) {
         if (event.isTrusted && isAllowedGameYoutubeLink(anchor, href)) return;
@@ -346,7 +403,7 @@ export function CanalMixPlayerProtection() {
     });
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["href", "target", "rel", "class", "data-canalmix-allow-external", "src", "sandbox", "allow", "allowfullscreen", "content", "http-equiv"],
+      attributeFilter: ["href", "target", "rel", "class", "data-canalmix-allow-external", "data-canalmix-allow-download", "data-canalmix-download-whitelist", "src", "sandbox", "allow", "allowfullscreen", "content", "http-equiv"],
       childList: true,
       subtree: true,
     });

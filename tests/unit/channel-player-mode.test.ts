@@ -108,3 +108,13 @@ test("mixed-content warning is limited to HTTP sources on HTTPS pages", () => {
   assert.equal(isMixedContentSource("https://cdn.example.test/video.mp4", "https:"), false);
   assert.equal(isMixedContentSource("http://cdn.example.test/video.mp4", "http:"), false);
 });
+
+test("external pages do not select an internal player mode", () => {
+  assert.equal(
+    getChannelPlayerMode(
+      "external-page",
+      "https://player.example.test/live.php?token=preserved",
+    ),
+    "external",
+  );
+});

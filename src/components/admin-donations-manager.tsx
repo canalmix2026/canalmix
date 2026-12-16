@@ -1,16 +1,24 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Copy } from "lucide-react";
 import { PixQrCode } from "@/components/pix-qr-code";
-import { savePixDonationSettingsAction, testPixDonationAction } from "@/app/admin/donation-actions";
+import { copyPixCode as copyCodeToClipboard } from "@/lib/pix-clipboard";
 
 type AdminDonationFormSettings = {
   pixKey: string;
   receiverName: string;
+  receiverCity: string;
   isActive: boolean;
   presetAmounts: [string, string, string];
+};
+
+type PixAdminResponse = {
+  success: boolean;
+  message: string;
+  code?: string;
+  amountCents?: number;
 };
 
 export function AdminDonationsManager({
@@ -27,13 +35,24 @@ export function AdminDonationsManager({
   const [messageIsError, setMessageIsError] = useState(false);
   const [preview, setPreview] = useState<{ code: string; amountCents: number } | null>(null);
   const [copied, setCopied] = useState(false);
+  const previewCodeRef = useRef<HTMLTextAreaElement>(null);
 
   async function saveSettings(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setSaving(true);
     setMessage("");
     setMessageIsError(false);
-    const result = await savePixDonationSettingsAction(settings);
+    let result: PixAdminResponse;
+    try {
+      const response = await fetch("/api/admin/pix-donations/settings", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(settings),
+      });
+      result = await response.json() as PixAdminResponse;
+    } catch {
+      result = { success: false, message: "Não foi possível salvar as configurações Pix." };
+    }
     setSaving(false);
     setMessage(result.message);
     setMessageIsError(!result.success);
@@ -46,7 +65,17 @@ export function AdminDonationsManager({
     setMessageIsError(false);
     setCopied(false);
     setPreview(null);
-    const result = await testPixDonationAction(settings, testAmount);
+    let result: PixAdminResponse;
+    try {
+      const response = await fetch("/api/admin/pix-donations/test", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ settings, amount: testAmount }),
+      });
+      result = await response.json() as PixAdminResponse;
+    } catch {
+      result = { success: false, message: "Não foi possível gerar a prévia Pix." };
+    }
     setTesting(false);
     setMessage(result.message);
     setMessageIsError(!result.success);
@@ -57,11 +86,14 @@ export function AdminDonationsManager({
 
   async function copyPreview() {
     if (!preview) return;
-    try {
-      await navigator.clipboard.writeText(preview.code);
+    const copiedToClipboard = await copyCodeToClipboard(preview.code, previewCodeRef.current);
+    if (copiedToClipboard) {
       setCopied(true);
-    } catch {
-      setMessage("Não foi possível copiar. Selecione e copie o código Pix.");
+      setMessage("Código Pix copiado.");
+      setMessageIsError(false);
+    } else {
+      setCopied(false);
+      setMessage("O código completo ficou selecionado. Toque e mantenha pressionado para copiar.");
       setMessageIsError(true);
     }
   }
@@ -78,11 +110,12 @@ export function AdminDonationsManager({
             autoComplete="off"
             maxLength={77}
             onChange={(event) => setSettings((current) => ({ ...current, pixKey: event.target.value }))}
-            placeholder="CPF, e-mail, telefone ou chave aleatória"
+            placeholder="CPF, CNPJ, e-mail, telefone +55 ou chave aleatória"
             spellCheck={false}
             type="text"
             value={settings.pixKey}
           />
+          <small>Informe somente a chave cadastrada no DICT, não o código Copia e Cola. CPF/CNPJ sem máscara; e-mail em minúsculas.</small>
         </label>
         <div className="admin-donations-form__row">
           <label>
@@ -95,6 +128,18 @@ export function AdminDonationsManager({
               value={settings.receiverName}
             />
             <small>Até 25 caracteres; será convertido para maiúsculas sem acentos no BR Code.</small>
+          </label>
+          <label>
+            <span>Cidade do recebedor</span>
+            <input
+              autoComplete="address-level2"
+              maxLength={15}
+              onChange={(event) => setSettings((current) => ({ ...current, receiverCity: event.target.value }))}
+              placeholder="Cidade real do recebedor"
+              type="text"
+              value={settings.receiverCity}
+            />
+            <small>Obrigatória no BR Code; use a cidade real do recebedor, até 15 caracteres.</small>
           </label>
         </div>
         <div className="admin-donations-form__amounts">
@@ -162,10 +207,10 @@ export function AdminDonationsManager({
             </p>
             <p className="admin-donations-preview__notice">Prévia de código. A geração não confirma pagamento.</p>
           </div>
-          <PixQrCode size={180} value={preview.code} />
+          <PixQrCode value={preview.code} />
           <label>
             <span>Pix Copia e Cola</span>
-            <textarea aria-label="Prévia do código Pix Copia e Cola" readOnly value={preview.code} />
+            <textarea aria-label="Prévia do código Pix Copia e Cola" readOnly ref={previewCodeRef} value={preview.code} />
           </label>
           <button className="admin-donations-form__test" onClick={copyPreview} type="button">
             {copied ? <Check aria-hidden="true" size={17} /> : <Copy aria-hidden="true" size={17} />}

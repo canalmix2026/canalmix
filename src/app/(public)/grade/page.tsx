@@ -30,7 +30,7 @@ export default async function GameSchedulePage({ searchParams }: GameSchedulePag
             <span>Voltar ao Modo TV</span>
           </ChannelReturnLink>
         ) : (
-          <ChannelReturnLink className="back-link" href="/" preferHistory={false}>
+          <ChannelReturnLink className="back-link" href="/inicio" preferHistory={false}>
             <ArrowLeft aria-hidden="true" size={19} />
             <span>Voltar ao catálogo</span>
           </ChannelReturnLink>

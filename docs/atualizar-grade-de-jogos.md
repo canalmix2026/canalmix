@@ -14,6 +14,7 @@ Use esta rotina quando o usuário pedir **“Atualize a grade de jogos da semana
 
 ## 2. Cadastrar e vincular
 
+- Regra temporária até nova ordem do usuário: jogos transmitidos por CazeTV (incluindo grafias com acento e subcanais), Canal Goat ou SportyNet/Sportynet (incluindo subcanais) podem ser cadastrados normalmente, mas esses canais devem ficar somente como texto. Não associe seus `channel_id` às partidas.
 - Reutilize o cadastro de partidas, as ações administrativas e o catálogo de times e canais já existentes. Não crie um fluxo paralelo sem necessidade.
 - Antes de cadastrar a partida, procure cada participante em **Administração > Times** por nome, país, tipo e gênero. Se um clube ou uma seleção estiver ausente, cadastre-o nessa área antes de vincular a partida. Para seleções, use `national_team`, gênero correto, país e nome oficial/localizado; não use um clube de nome parecido como substituto.
 - Crie cada time ausente de forma idempotente e preserve os registros existentes. Vincule um escudo oficial ou licenciado somente quando a origem estiver confirmada; sem escudo aprovado, mantenha `shield_url` vazio e o estado pendente para usar o ícone padrão.
@@ -29,6 +30,7 @@ Use esta rotina quando o usuário pedir **“Atualize a grade de jogos da semana
 - Abra a grade pública e confira que as partidas aparecem em lista, agrupadas por data de Brasília e ordenadas pelo horário. Cada linha deve mostrar os dois times com seus escudos, o horário e a competição; não deve haver coluna de país.
 - Quando existir um vínculo válido para um canal publicado com ao menos uma fonte ativa, a linha deve mostrar um único botão `Assistir no [nome do canal]`. Use primeiro o vínculo marcado como principal; sem principal, use o primeiro vínculo válido na ordem cadastrada.
 - Sem vínculo válido, mostre as emissoras brasileiras anunciadas apenas como texto. Para `Premiere` sem subcanal confirmado, use exatamente `Premiere — canal a confirmar` e não mostre botão de canal.
+- Para CazeTV, Canal Goat e SportyNet/Sportynet, confira que o nome aparece apenas como texto e que não há botão `Assistir` para esses canais.
 - Repita a conferência no Modo TV. O mesmo critério de botão e texto deve valer nos dois modos.
 - Se qualquer requisito visual falhar, corrija a implementação antes de concluir a rotina e confira novamente a grade pública e o Modo TV.
 

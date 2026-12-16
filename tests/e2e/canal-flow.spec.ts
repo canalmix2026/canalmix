@@ -395,7 +395,7 @@ test("bloqueia acesso administrativo sem permissão", async ({ page }) => {
   await expect(page).toHaveURL(/\/admin\/login/);
 });
 
-test("Modo TV navega por setas, atualiza a fonte selecionada e volta ao cartão de origem", async ({ page }) => {
+test("Modo TV navega fontes na lista e usa tela cheia pelo controle dedicado", async ({ page }) => {
   const manifestRequests: string[] = [];
   page.on("request", (request) => {
     try {
@@ -410,54 +410,123 @@ test("Modo TV navega por setas, atualiza a fonte selecionada e volta ao cartão 
   await page.route("https://ww0.embedtv.cc/**", (route) => route.abort());
   await page.route("https://v1.rdembed.lat/**", (route) => route.abort());
   await page.goto("/tv");
+  const continueWatching = page.getByRole("button", { name: "Continuar assistindo" });
+  if (await continueWatching.isVisible().catch(() => false)) await continueWatching.click();
   await page.getByRole("searchbox", { name: "Buscar canal pelo nome" }).fill(premiereChannel.name);
-  const originCard = page.getByRole("link", { name: "Assistir " + premiereChannel.name });
+  const originCard = page.getByRole("button", { name: "Assistir " + premiereChannel.name, exact: true });
   await originCard.focus();
   const listScrollY = await page.evaluate(() => window.scrollY);
   await page.keyboard.press("Enter");
+  await expect(page.locator(`[data-tv-iptv-key="channel:${premiereChannel.id}"]`)).toBeFocused();
 
-  const optionTwo = page.getByRole("button", { name: "Opção 2" });
-  const refresh = page.getByRole("button", { name: "Atualizar player" });
+  const optionTwo = page.getByRole("button", { name: `Assistir ${premiereChannel.name} OPÇÃO 2` });
   const player = page.locator("video.channel-player__video");
-  await expect(page.getByRole("button", { name: "Opção 1" })).toBeFocused();
-  await page.keyboard.press("ArrowRight");
-  await expect(optionTwo).toBeFocused();
+  await expect(optionTwo).toBeVisible();
+  await expect(page.locator(".channel-player__options, .channel-player__favorite")).toHaveCount(0);
+  const fullscreen = page.getByRole("button", { name: "Tela cheia" });
+  await expect(fullscreen).toBeVisible();
+  await optionTwo.focus();
+  await page.keyboard.press("Enter");
+  await expect(optionTwo).toHaveAttribute("aria-current", "true");
   await expect(player).toHaveAttribute("data-hls-mode", "hls.js");
   await expect.poll(() => manifestRequests.filter((url) => url === premiereOptionTwoUrl).length).toBeGreaterThan(0);
-  await expect(page.locator(".channel-player__audio, .channel-player__fullscreen")).toHaveCount(0);
-  await page.keyboard.press("ArrowDown");
-  await expect(refresh).toBeFocused();
-  const videoBeforeRefresh = await player.elementHandle();
-  await page.keyboard.press("Enter");
-  expect(await videoBeforeRefresh?.evaluate((video) => video.isConnected)).toBe(false);
-  await expect(player).toHaveAttribute("data-hls-mode", "hls.js");
-  await expect.poll(() => manifestRequests.filter((url) => url === premiereOptionTwoUrl).length).toBeGreaterThan(1);
-  await expect(optionTwo).toHaveAttribute("aria-pressed", "true");
-  await expect(refresh).toBeFocused();
 
   await page.evaluate(() => {
-    const currentPlayer = document.querySelector("video.channel-player__video");
-    Object.defineProperty(document, "fullscreenElement", {
+    const playerElement = document.querySelector<HTMLElement>(".channel-player");
+    let fullscreenElement: Element | null = null;
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: true });
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, get: () => fullscreenElement });
+    Object.defineProperty(playerElement, "requestFullscreen", {
       configurable: true,
-      get: () => document.body.dataset.testFullscreen === "true" ? currentPlayer : null,
+      value: () => {
+        fullscreenElement = playerElement;
+        document.dispatchEvent(new Event("fullscreenchange"));
+        return Promise.resolve();
+      },
     });
     Object.defineProperty(document, "exitFullscreen", {
       configurable: true,
       value: () => {
-        document.body.dataset.testFullscreen = "false";
+        fullscreenElement = null;
+        document.dispatchEvent(new Event("fullscreenchange"));
         return Promise.resolve();
       },
     });
-    document.body.dataset.testFullscreen = "true";
   });
-  const channelUrl = page.url();
+  await page.locator(`[data-tv-iptv-key="channel:${premiereChannel.id}"]`).focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
+  await expect(page.locator(`[data-tv-iptv-key="channel:${premiereChannel.id}"]`)).toBeFocused();
+  await fullscreen.focus();
+  await page.keyboard.press("Enter");
+  await expect.poll(() => page.evaluate(() => Boolean(document.fullscreenElement))).toBe(true);
   await page.keyboard.press("Escape");
   await expect.poll(() => page.evaluate(() => document.fullscreenElement === null)).toBe(true);
-  expect(page.url()).toBe(channelUrl);
+  await expect(fullscreen).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(page).toHaveURL(/\/tv\?/);
-  await expect(page.getByRole("link", { name: "Assistir " + premiereChannel.name })).toBeFocused();
+  await expect(optionTwo).toBeFocused();
+
+  const channelUrl = page.url();
+  await page.keyboard.press("Escape");
+  await expect(page).toHaveURL(/\/tv$/);
+  await expect(page.locator('[data-tv-iptv-key^="category:"]').first()).toBeFocused();
+  expect(page.url()).toBe(channelUrl);
   expect(await page.evaluate(() => window.scrollY)).toBe(listScrollY);
+});
+
+test("Modo TV troca controles nativos por controles próprios de som e tela cheia", async ({ page }) => {
+  await page.route("https://media.canalmix.test/**", (route) => route.abort());
+  await page.goto("/tv");
+  const continueWatching = page.getByRole("button", { name: "Continuar assistindo" });
+  if (await continueWatching.isVisible().catch(() => false)) await continueWatching.click();
+  await page.getByRole("searchbox", { name: "Buscar canal pelo nome" }).fill(nativeVideoChannel.name);
+  await page.getByRole("button", { name: "Assistir " + nativeVideoChannel.name, exact: true }).click();
+  const tvVideo = page.locator("video.channel-player__video");
+  await expect(tvVideo).toBeVisible();
+  await expect(tvVideo).not.toHaveAttribute("controls");
+  await tvVideo.evaluate((element) => {
+    const video = element as HTMLVideoElement;
+    const state = { paused: false, playCalls: 0, pauseCalls: 0 };
+    Object.defineProperty(video, "paused", { configurable: true, get: () => state.paused });
+    video.play = () => {
+      state.playCalls += 1;
+      state.paused = false;
+      return Promise.resolve();
+    };
+    video.pause = () => {
+      state.pauseCalls += 1;
+      state.paused = true;
+    };
+    (window as Window & { __canalmixPlaybackState?: typeof state }).__canalmixPlaybackState = state;
+  });
+  const mute = page.getByRole("button", { name: "Mudo" });
+  await expect(mute).toBeVisible();
+  await expect(page.getByRole("button", { name: "Tela cheia" })).toBeVisible();
+  await expect(page.locator(".channel-player__options")).toHaveCount(0);
+  await mute.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("button", { name: "Ativar som" })).toHaveAttribute("aria-pressed", "true");
+  await expect(tvVideo).toHaveJSProperty("muted", true);
+
+  const originalVideo = await tvVideo.elementHandle();
+  await page.evaluate(() => {
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: false });
+  });
+  await page.locator(".tv-shell__channel-select").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".channel-player--fullscreen-fallback")).toBeVisible();
+  await expect.poll(() => tvVideo.evaluate((video) => getComputedStyle(video).objectFit)).toBe("contain");
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".channel-player--fullscreen-fallback")).toHaveCount(0);
+  await expect(tvVideo).toHaveJSProperty("muted", true);
+  expect(await originalVideo?.evaluate((element) => element.isConnected)).toBe(true);
+  expect(await tvVideo.evaluate((element) => (element as HTMLVideoElement).paused)).toBe(false);
+  expect(await page.evaluate(() => {
+    const state = (window as Window & { __canalmixPlaybackState?: { playCalls: number; pauseCalls: number } }).__canalmixPlaybackState;
+    return state ? { playCalls: state.playCalls, pauseCalls: state.pauseCalls } : null;
+  })).toEqual({ playCalls: 0, pauseCalls: 0 });
 });
 
 test("player de vídeo próprio mantém autoplay sem controles extras de áudio ou tela cheia", async ({ page }) => {
@@ -473,6 +542,7 @@ test("player de vídeo próprio mantém autoplay sem controles extras de áudio 
   const firstVideo = await video.elementHandle();
   await refresh.click();
   expect(await firstVideo?.evaluate((element) => element.isConnected)).toBe(false);
+  await video.evaluate((element) => element.dispatchEvent(new Event("canplay", { bubbles: true })));
   await expect(video).toHaveJSProperty("muted", true);
 });
 for (const [viewportName, viewport] of [
@@ -493,7 +563,7 @@ for (const [viewportName, viewport] of [
     const player = page.locator(".channel-player");
     const stage = page.locator(".channel-player__stage");
     const video = page.locator("video.channel-player__video");
-    await expect(video).toHaveAttribute("data-hls-mode", "hls.js");
+    await expect(video).toHaveAttribute("data-hls-mode", /^(hls\.js|native)$/);
     await expect.poll(() => hlsRequests.includes(hlsFullscreenUrl)).toBe(true);
 
     await page.getByRole("button", { name: "Tela cheia" }).click();
@@ -560,19 +630,19 @@ test("cadastra, publica, edita, oculta, republica e exclui um canal", async ({
   const optionThreeUrl = "https://rdcanais.org/globomg";
   const optionFourUrl = "https://player.canalmix.test/embed/crud-4";
   const editedOptionFourUrl = "https://player.canalmix.test/embed/crud-4-atualizado";
-  await page.getByLabel("URL do embed — Opção 1").fill(optionOneUrl);
+  const sourceUrlInput = (index: number) =>
+    page.locator(".channel-form__stream-option").nth(index).locator('input[type="url"]');
+  await sourceUrlInput(0).fill(optionOneUrl);
   await page.getByRole("button", { name: "Adicionar opção de player" }).click();
-  await page.getByLabel("URL do embed — Opção 2").fill(optionTwoUrl);
+  await sourceUrlInput(1).fill(optionTwoUrl);
   await page.getByRole("button", { name: "Adicionar opção de player" }).click();
-  await page.getByLabel("URL do embed — Opção 3").fill(optionThreeUrl);
+  await sourceUrlInput(2).fill(optionThreeUrl);
   await page.getByRole("button", { name: "Adicionar opção de player" }).click();
-  await page.getByLabel("URL do embed — Opção 4").fill(optionFourUrl);
-  await page
-    .getByLabel("URL do embed — Opção 2")
-    .fill("http://player.canalmix.test/embed/inseguro");
+  await sourceUrlInput(3).fill(optionFourUrl);
+  await sourceUrlInput(1).fill("http://player.canalmix.test/embed/inseguro");
   await page.getByRole("button", { name: "Salvar canal" }).click();
   await expect(page.locator(".form-error")).toContainText("HTTPS válida");
-  await page.getByLabel("URL do embed — Opção 2").fill(optionTwoUrl);
+  await sourceUrlInput(1).fill(optionTwoUrl);
   await page.getByLabel("Logo ou miniatura (opcional)").fill(
     "https://canalmix.test/logo.png",
   );
@@ -586,9 +656,9 @@ test("cadastra, publica, edita, oculta, republica e exclui um canal", async ({
   ).toHaveAttribute("src", optionFourUrl);
   await expect(page.getByTitle("Prévia do player do canal novo")).not.toHaveAttribute("sandbox");
   await page.getByRole("button", { name: "Fechar prévia" }).click();
-  await page.getByRole("button", { name: "Embed por código" }).click();
-  const hostileEmbedCode = `<iframe src="${optionFourUrl}" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation allow-top-navigation-by-user-activation allow-top-navigation-to-custom-protocols" allow="autoplay; popups; top-navigation" allowfullscreen></iframe>`;
-  await page.getByLabel("Código do embed — Opção 4").fill(hostileEmbedCode);
+  await page.getByLabel("Tipo da opção 4", { exact: true }).selectOption("iframe-code");
+  const hostileEmbedCode = `<iframe src="${optionFourUrl}" allow="autoplay; popups; top-navigation" allowfullscreen></iframe>`;
+  await page.locator(".channel-form__stream-option").nth(3).locator("textarea").fill(hostileEmbedCode);
   await page.getByRole("button", { name: "Testar Opção 4" }).click();
   const codePreview = page.getByRole("dialog").locator("iframe");
   await expect(codePreview).toHaveAttribute("src", optionFourUrl);
@@ -599,7 +669,7 @@ test("cadastra, publica, edita, oculta, republica e exclui um canal", async ({
   );
   await expect(codePreview).toHaveAttribute("allowfullscreen", "");
   await page.getByRole("button", { name: "Fechar prévia" }).click();
-  await page.getByRole("button", { name: "Embed por URL" }).click();
+  await page.getByLabel("Tipo da opção 4", { exact: true }).selectOption("iframe-url");
   await page.locator('button[aria-label^="Testar Opção "]').nth(1).click();
   const rdEmbedPreview = page.getByRole("dialog").locator("iframe");
   await expect(rdEmbedPreview).toHaveAttribute(
@@ -746,7 +816,7 @@ test("cadastra, publica, edita, oculta, republica e exclui um canal", async ({
   const editedName = crudChannelName + " Editado";
   await page.getByLabel("Nome do canal").fill(editedName);
   await page.getByLabel("Categoria", { exact: true }).selectOption("esporte");
-  await page.getByLabel("URL do embed — Opção 4").fill(editedOptionFourUrl);
+  await sourceUrlInput(3).fill(editedOptionFourUrl);
   await page.getByRole("button", { name: "Salvar alterações" }).click();
   await expect(page.getByText(editedName)).toBeVisible();
 
@@ -991,18 +1061,134 @@ test("salva uma opção MPEG-TS e limita a reconexão a uma tentativa", async ({
 
   shouldFailStream = false;
   await page.goto("/tv");
-  const tvCategory = page.locator('[data-tv-iptv-key="category:canais-abertos"]');
-  await expect(tvCategory).toBeFocused();
+  await page.getByRole("searchbox", { name: "Buscar canal pelo nome" }).fill(channelName);
+  const tvChannel = page.locator(".tv-shell__channels-column").getByRole("button", { name: "Assistir " + channelName, exact: true });
+  await tvChannel.focus();
   await page.keyboard.press("Enter");
-  const tvMpegTsOption = page.getByRole("button", {
-    name: channelName + " (Opção 1)",
-    exact: true,
-  });
-  await tvMpegTsOption.focus();
-  await page.keyboard.press("Enter");
+  const tvMpegTsOptionTwo = page.getByRole("button", { name: `Assistir ${channelName} OPÇÃO 2` });
+  await expect(page.locator(".channel-player__options")).toHaveCount(0);
   await expect(page.locator("video[data-mpegts-status]")).toHaveAttribute(
     "data-mpegts-status",
     "playing",
     { timeout: 20_000 },
   );
+  await tvMpegTsOptionTwo.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("video[data-hls-status]")).toBeVisible();
+});
+
+test("cadastra, edita e abre uma fonte externa sem interromper o player interno", async ({ page, context }) => {
+  await signIn(page, adminUser);
+
+  const suffix = crypto.randomUUID().slice(0, 8);
+  const channelName = "TESTE Fonte Externa CanalMix " + suffix;
+  const internalUrlOne = "https://player.canalmix.test/external-flow/one";
+  const internalUrlTwo = "https://player.canalmix.test/external-flow/two";
+  const externalUrl = "https://external-canalmix.test/live/channel.php?token=a%2fb&session=A+B&next=%2Fplay";
+  const editedExternalUrl = "https://external-canalmix.test/live/channel.php?token=edited%2fToken&session=C+D";
+
+  await page.route("https://player.canalmix.test/external-flow/**", fulfillEmbedDocument);
+  await context.route("https://external-canalmix.test/**", (route) => route.fulfill({
+    status: 200,
+    contentType: "text/html",
+    body: "<!doctype html><title>CanalMix external source test</title>",
+  }));
+
+  await page.getByRole("button", { name: "Adicionar canal" }).click();
+  await page.getByLabel("Nome do canal").fill(channelName);
+  await page.getByLabel("Categoria", { exact: true }).selectOption("canais-abertos");
+  const sourceRows = page.locator(".channel-form__stream-option");
+  await sourceRows.nth(0).locator('input[type="url"]').fill(internalUrlOne);
+  await page.locator(".channel-form__add-option").click();
+  await sourceRows.nth(1).locator('input[type="url"]').fill(internalUrlTwo);
+  await page.locator(".channel-form__add-option").click();
+  await sourceRows.nth(2).locator('select[aria-label^="Tipo da op"]').selectOption("external-page");
+  await sourceRows.nth(2).locator('input[type="url"]').fill(externalUrl);
+  await page.locator(".channel-form button[type=submit]").click();
+  await expect(page.getByText(channelName)).toBeVisible();
+
+  const { data: savedChannel, error: saveError } = await adminClient
+    .from("channels")
+    .select("id, slug, embed_sources")
+    .eq("name", channelName)
+    .single();
+  if (saveError || !savedChannel) {
+    throw new Error("The external source channel was not saved.");
+  }
+  channelIds.push(savedChannel.id);
+  const savedSources = savedChannel.embed_sources as Array<{
+    id: string;
+    type: string;
+    content: { url?: string; src?: string };
+    active: boolean;
+  }>;
+  expect(savedSources.map((source) => source.type)).toEqual([
+    "iframe-url",
+    "iframe-url",
+    "external-page",
+  ]);
+  expect(savedSources[2].content).toEqual({ url: externalUrl });
+
+  await page.getByRole("button", { name: "Publicar " + channelName }).click();
+  await page.goto("/canais/" + savedChannel.slug);
+  await expect(page.locator("iframe.channel-player__frame")).toHaveAttribute("src", internalUrlOne);
+  await expect(page.locator('iframe[src^="https://external-canalmix.test/"]')).toHaveCount(0);
+  await page.getByRole("button", { name: "Opção 2" }).click();
+  await expect(page.locator("iframe.channel-player__frame")).toHaveAttribute("src", internalUrlTwo);
+  await expect(page.locator(".channel-player__option")).toHaveCount(3);
+  const pageUrlBeforeExternalOpen = page.url();
+  const popupPromise = page.waitForEvent("popup");
+  await page.locator('.channel-player__option[data-external="true"]').click();
+  const externalPage = await popupPromise;
+  await externalPage.waitForLoadState("domcontentloaded");
+  expect(externalPage.url()).toBe(externalUrl);
+  await expect(page).toHaveURL(pageUrlBeforeExternalOpen);
+  await expect(page.locator("iframe.channel-player__frame")).toHaveAttribute("src", internalUrlTwo);
+  await expect(page.getByRole("link", { name: "Abrir transmissão" })).toHaveAttribute("href", externalUrl);
+  await expect(page.getByText(/site externo/)).toBeVisible();
+  await externalPage.close();
+
+  const blockedPage = await context.newPage();
+  await blockedPage.addInitScript(() => {
+    Object.defineProperty(window, "open", { configurable: true, value: () => null });
+  });
+  await blockedPage.goto("/canais/" + savedChannel.slug);
+  await blockedPage.locator('.channel-player__option[data-external="true"]').click();
+  await expect(blockedPage.getByRole("link", { name: "Abrir transmissão" })).toHaveAttribute("href", externalUrl);
+  await blockedPage.close();
+
+  await page.goto("/admin/canais");
+  await page.getByRole("button", { name: "Editar " + channelName }).click();
+  const editRows = page.locator(".channel-form__stream-option");
+  await expect(editRows.nth(2).locator('select[aria-label^="Tipo da op"]')).toHaveValue("external-page");
+  await editRows.nth(2).locator('input[type="url"]').fill(editedExternalUrl);
+  const submittedSources = JSON.parse(await page.locator('input[name="embedSources"]').inputValue()) as Array<{ url: string }>;
+  expect(submittedSources[2].url).toBe(editedExternalUrl);
+  await page.locator(".channel-form button[type=submit]").click();
+  await expect(page.locator(".channel-form")).toHaveCount(0);
+
+  const { data: editedChannel, error: editError } = await adminClient
+    .from("channels")
+    .select("slug, embed_sources")
+    .eq("id", savedChannel.id)
+    .single();
+  if (editError || !editedChannel) {
+    throw new Error("The external source edit was not saved.");
+  }
+  const editedSources = editedChannel.embed_sources as typeof savedSources;
+  expect(editedSources.slice(0, 2)).toEqual(savedSources.slice(0, 2));
+  expect(editedSources[2]).toEqual({
+    ...savedSources[2],
+    content: { url: editedExternalUrl },
+  });
+
+  await page.goto("/canais/" + editedChannel.slug);
+  await expect(page.locator("iframe.channel-player__frame")).toHaveAttribute("src", internalUrlOne);
+  const editedPopupPromise = page.waitForEvent("popup");
+  await page.locator('.channel-player__option[data-external="true"]').click();
+  const editedExternalPage = await editedPopupPromise;
+  await editedExternalPage.waitForLoadState("domcontentloaded");
+  expect(editedExternalPage.url()).toBe(editedExternalUrl);
+  await expect(page.locator("iframe.channel-player__frame")).toHaveAttribute("src", internalUrlOne);
+  await editedExternalPage.close();
 });

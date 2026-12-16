@@ -14,6 +14,8 @@ export type GameBroadcastData = {
   broadcasterName: string;
   channelId: string | null;
   youtubeVideoUrl: string | null;
+  youtubeEmbedUrl: string | null;
+  youtubeExternalUrl: string | null;
   sortOrder: number;
   isPrimary: boolean;
 };
@@ -43,12 +45,18 @@ export type GameScheduleResult = {
   status: "ready" | "not-configured" | "unavailable";
 };
 
+const TEAM_LOOKUP_BATCH_SIZE = 80;
+
 function mapGameRows(
   games: GameRow[],
   broadcasts: GameBroadcastRow[],
   teams: TeamRow[],
 ) {
   const teamsById = new Map(teams.map((team) => [team.id, team]));
+  const getDisplayShieldUrl = (teamId: string | null) => {
+    if (!teamId) return null;
+    return teamsById.get(teamId)?.shield_url ?? null;
+  };
   const broadcastsByGame = new Map<string, GameBroadcastData[]>();
   for (const broadcast of broadcasts) {
     const rows = broadcastsByGame.get(broadcast.game_id) ?? [];
@@ -59,6 +67,8 @@ function mapGameRows(
       broadcasterName: broadcast.broadcaster_name,
       channelId: broadcast.channel_id,
       youtubeVideoUrl: broadcast.youtube_video_url,
+      youtubeEmbedUrl: broadcast.youtube_video_url,
+      youtubeExternalUrl: broadcast.youtube_external_url,
       sortOrder: broadcast.sort_order,
       isPrimary: broadcast.is_primary,
     });
@@ -71,12 +81,8 @@ function mapGameRows(
     awayTeam: game.away_team,
     homeTeamId: game.home_team_id,
     awayTeamId: game.away_team_id,
-    homeTeamShieldUrl: game.home_team_id
-      ? teamsById.get(game.home_team_id)?.shield_url ?? null
-      : null,
-    awayTeamShieldUrl: game.away_team_id
-      ? teamsById.get(game.away_team_id)?.shield_url ?? null
-      : null,
+    homeTeamShieldUrl: getDisplayShieldUrl(game.home_team_id),
+    awayTeamShieldUrl: getDisplayShieldUrl(game.away_team_id),
     competitionName: game.competition_name,
     competitionCountryCode: game.competition_country_code,
     competitionCountryName: game.competition_country_name,
@@ -135,10 +141,18 @@ async function loadGames(
     const teamIds = [...new Set(games.flatMap((game) =>
       [game.home_team_id, game.away_team_id].filter((id): id is string => Boolean(id)),
     ))];
-    const teamResult = teamIds.length
-      ? await supabase.from("teams").select("*").in("id", teamIds)
-      : { data: [], error: null };
-    if (teamResult.error) {
+    const teamResults = await Promise.all(
+      Array.from(
+        { length: Math.ceil(teamIds.length / TEAM_LOOKUP_BATCH_SIZE) },
+        (_, index) => teamIds.slice(
+          index * TEAM_LOOKUP_BATCH_SIZE,
+          (index + 1) * TEAM_LOOKUP_BATCH_SIZE,
+        ),
+      ).map((teamBatch) =>
+        supabase.from("teams").select("*").in("id", teamBatch),
+      ),
+    );
+    if (teamResults.some((result) => result.error)) {
       return { games: [], status: "unavailable" };
     }
 
@@ -146,7 +160,7 @@ async function loadGames(
       games: mapGameRows(
         games,
         (broadcastData ?? []) as GameBroadcastRow[],
-        (teamResult.data ?? []) as TeamRow[],
+        teamResults.flatMap((result) => result.data ?? []) as TeamRow[],
       ),
       status: "ready",
     };

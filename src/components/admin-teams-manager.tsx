@@ -122,7 +122,7 @@ export function AdminTeamsManager({ teams }: { teams: TeamScheduleData[] }) {
                 {team.externalProvider && team.externalId && (
                   <p>ID de origem: {team.externalProvider} · {team.externalId}</p>
                 )}
-                {team.shieldUrl ? <p>Escudo: {team.shieldStatus}</p> : <p>Escudo pendente</p>}
+                {team.shieldUrl ? <p>Escudo cadastrado</p> : <p>Sem escudo cadastrado</p>}
               </div>
               <button
                 aria-label={"Editar " + team.name}
