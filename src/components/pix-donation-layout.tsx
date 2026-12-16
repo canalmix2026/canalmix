@@ -58,6 +58,16 @@ export function PixDonationLayout({
   }, []);
 
   useEffect(() => {
+    function openDonationPanel() {
+      window.localStorage.setItem(STORAGE_KEY, "open");
+      setOpen(true);
+    }
+
+    window.addEventListener("canalmix:open-pix-donation", openDonationPanel);
+    return () => window.removeEventListener("canalmix:open-pix-donation", openDonationPanel);
+  }, []);
+
+  useEffect(() => {
     if (!ready) return;
     if (restoreSupportFocusRef.current && !open) {
       restoreSupportFocusRef.current = false;

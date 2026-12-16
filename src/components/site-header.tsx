@@ -9,10 +9,10 @@ export function SiteHeader({ tv = false }: { tv?: boolean }) {
       <PublicInspectionShortcutGuard />
       <header className="site-header">
         <div className="site-header__inner">
-          <BrandLogo href={tv ? "/tv" : "/"} />
+          <BrandLogo href={tv ? "/tv" : "/inicio"} />
           <p className="site-header__tagline">Canais da internet em um só lugar.</p>
           {tv ? (
-            <Link className="mode-button mode-button--active" href="/">
+            <Link className="mode-button mode-button--active" href="/inicio">
               <ArrowLeft aria-hidden="true" size={18} />
               <span>Sair do Modo TV</span>
             </Link>

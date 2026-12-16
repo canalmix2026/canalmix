@@ -106,6 +106,19 @@ export type PixDonationSettingsRow = {
   updated_at: string;
 };
 
+export type AppDownloadLinkRow = {
+  id: string;
+  platform: "android" | "ios";
+  name: string;
+  button_text: string;
+  url: string;
+  description: string | null;
+  sort_order: number;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 export type OnlineVisitorSessionRow = {
   session_id: string;
   device_type: "mobile" | "tablet" | "desktop" | "tv";
@@ -162,6 +175,33 @@ export type Database = {
           preset_amount_1_cents?: number;
           preset_amount_2_cents?: number;
           preset_amount_3_cents?: number;
+          updated_at?: string;
+        }
+      >;
+      app_download_links: Table<
+        AppDownloadLinkRow,
+        {
+          id?: string;
+          platform: "android" | "ios";
+          name: string;
+          button_text: string;
+          url: string;
+          description?: string | null;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        },
+        {
+          id?: string;
+          platform?: "android" | "ios";
+          name?: string;
+          button_text?: string;
+          url?: string;
+          description?: string | null;
+          sort_order?: number;
+          is_active?: boolean;
+          created_at?: string;
           updated_at?: string;
         }
       >;
