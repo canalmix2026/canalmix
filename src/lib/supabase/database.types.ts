@@ -82,6 +82,7 @@ export type ChannelRow = {
   name: string;
   category_id: number;
   embed_sources: Json;
+  embed_cast_settings: Json;
   embed_urls: string[];
   embed_source_ids: string[];
   embed_source_active: boolean[];
@@ -228,6 +229,7 @@ export type Database = {
           name: string;
           category_id: number;
           embed_sources?: Json;
+          embed_cast_settings?: Json;
           embed_urls: string[];
           embed_source_ids?: string[];
           embed_source_active?: boolean[];
@@ -245,6 +247,7 @@ export type Database = {
           name?: string;
           category_id?: number;
           embed_sources?: Json;
+          embed_cast_settings?: Json;
           embed_urls?: string[];
           embed_source_ids?: string[];
           embed_source_active?: boolean[];

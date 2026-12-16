@@ -5,9 +5,12 @@ import {
 } from "@/lib/categories";
 import type { AdminCategory, CategoryOption } from "@/lib/categories";
 import type { CategoryRow, ChannelRow } from "@/lib/supabase/database.types";
+import { isSafeHttpsUrl } from "@/lib/channel-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
   getChannelEmbedSourceUrl,
+  getDefaultChannelCastSettings,
+  type ChannelCastSettings,
   type ChannelEmbedSource,
 } from "@/lib/channel-embed-sources";
 
@@ -64,6 +67,43 @@ const fallbackCategories = CHANNEL_CATEGORIES.map(({ slug, name }) => ({
   name,
 }));
 
+const castContentTypes = [
+  "auto",
+  "application/x-mpegURL",
+  "application/dash+xml",
+  "video/mp4",
+  "video/webm",
+  "video/ogg",
+  "video/mp2t",
+] as const;
+
+function mapChannelCastSettings(
+  sourceType: ChannelEmbedSource["type"],
+  value: unknown,
+): ChannelCastSettings {
+  const fallback = getDefaultChannelCastSettings(sourceType);
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return fallback;
+  }
+
+  const settings = value as Record<string, unknown>;
+  let mediaUrl: string | null = null;
+  if (typeof settings.mediaUrl === "string" && isSafeHttpsUrl(settings.mediaUrl)) {
+    mediaUrl = new URL(settings.mediaUrl).href;
+  }
+
+  return {
+    enabled: typeof settings.enabled === "boolean" ? settings.enabled : fallback.enabled,
+    mediaUrl,
+    contentType: castContentTypes.includes(
+      settings.contentType as (typeof castContentTypes)[number],
+    )
+      ? settings.contentType as ChannelCastSettings["contentType"]
+      : "auto",
+    streamType: settings.streamType === "BUFFERED" ? "BUFFERED" : "LIVE",
+  };
+}
+
 function mapChannels(
   channels: ChannelRow[],
   categories: CategoryRow[],
@@ -81,9 +121,18 @@ function mapChannels(
       const sourcePairs = (channel.embed_sources as unknown as ChannelEmbedSource[]).map(
         (source) => source,
       );
+      const storedCastSettings = channel.embed_cast_settings &&
+        typeof channel.embed_cast_settings === "object" &&
+        !Array.isArray(channel.embed_cast_settings)
+        ? channel.embed_cast_settings as Record<string, unknown>
+        : {};
+      const sourcesWithCast = sourcePairs.map((source) => ({
+        ...source,
+        cast: mapChannelCastSettings(source.type, storedCastSettings[source.id]),
+      }));
       const availableSources = includeHiddenSources
-        ? sourcePairs
-        : sourcePairs.filter((source) => source.active);
+        ? sourcesWithCast
+        : sourcesWithCast.filter((source) => source.active);
 
       return [
         {
@@ -121,7 +170,7 @@ export async function getPublishedCatalog(): Promise<CatalogResult> {
       supabase
         .from("channels")
         .select(
-          "id, slug, name, category_id, embed_sources, embed_urls, embed_source_ids, embed_source_active, thumbnail_url, official_url, is_published, published_at, created_by, created_at, updated_at",
+          "id, slug, name, category_id, embed_sources, embed_cast_settings, embed_urls, embed_source_ids, embed_source_active, thumbnail_url, official_url, is_published, published_at, created_by, created_at, updated_at",
         )
         .eq("is_published", true),
       supabase
@@ -165,7 +214,7 @@ export async function getPublishedChannelBySlug(slug: string) {
     supabase
       .from("channels")
       .select(
-        "id, slug, name, category_id, embed_sources, embed_urls, embed_source_ids, embed_source_active, thumbnail_url, official_url, is_published, published_at, created_by, created_at, updated_at",
+        "id, slug, name, category_id, embed_sources, embed_cast_settings, embed_urls, embed_source_ids, embed_source_active, thumbnail_url, official_url, is_published, published_at, created_by, created_at, updated_at",
       )
       .eq("slug", slug)
       .eq("is_published", true)
@@ -200,7 +249,7 @@ export async function getAdminCatalog() {
     supabase
       .from("channels")
       .select(
-        "id, slug, name, category_id, embed_sources, embed_urls, embed_source_ids, embed_source_active, thumbnail_url, official_url, is_published, published_at, created_by, created_at, updated_at",
+        "id, slug, name, category_id, embed_sources, embed_cast_settings, embed_urls, embed_source_ids, embed_source_active, thumbnail_url, official_url, is_published, published_at, created_by, created_at, updated_at",
       ),
     supabase.from("categories").select("id, slug, name, is_active, created_at"),
   ]);

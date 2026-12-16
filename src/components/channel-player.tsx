@@ -8,7 +8,7 @@ import {
   type KeyboardEvent,
   type SyntheticEvent,
 } from "react";
-import { Flag, Maximize2, Minimize2, RotateCw } from "lucide-react";
+import { Cast, Flag, Maximize2, Minimize2, RotateCw } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { EmbedFrame } from "@/components/embed-frame";
 import { DashVideoPlayer } from "@/components/dash-video-player";
@@ -16,6 +16,8 @@ import { HlsVideoPlayer } from "@/components/hls-video-player";
 import { MpegTsVideoPlayer } from "@/components/mpegts-video-player";
 import { YouTubeEmbedFrame } from "@/components/youtube-embed-frame";
 import { ReportStreamIssueDialog } from "@/components/report-stream-issue-dialog";
+import { AirPlayControls } from "@/components/airplay-controls";
+import { GoogleCastControls } from "@/components/google-cast-controls";
 import { useVisitorPlaybackPresence } from "@/components/visitor-presence-provider";
 import type { EmbedReferrerPolicy } from "@/lib/embed-provider-policy-core";
 import type { ChannelEmbedSource } from "@/lib/channel-embed-sources";
@@ -85,6 +87,7 @@ export function ChannelPlayer({
   useVisitorPlaybackPresence(channelId, channelName, selectedOption + 1);
   const [refreshKey, setRefreshKey] = useState(0);
   const [isMuted, setIsMuted] = useState(false);
+  const [isRemoteCasting, setIsRemoteCasting] = useState(false);
   const [autoplayBlockedWithSound, setAutoplayBlockedWithSound] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState<string | null>(null);
@@ -107,7 +110,8 @@ export function ChannelPlayer({
   const isMpegTs = playerMode === "mpeg-ts";
   const isHls = playerMode === "hls";
   const isNativeVideo = playerMode === "native-video";
-  const isDirectSource = isHls || isNativeVideo;
+  const isDirectSource = isHls || isNativeVideo || isDash || isMpegTs;
+  const castSettings = embedSource?.cast;
   const isYouTube = embedSource?.type === "iframe-url" && isYouTubeEmbed(embedUrl);
   const iframeContent =
     embedSource?.type === "iframe-code" && "src" in embedSource.content
@@ -168,6 +172,26 @@ export function ChannelPlayer({
 
   const handleVideoPlaying = useCallback(() => {
     setAutoplayBlockedWithSound(false);
+  }, []);
+
+  const handleRemotePlaybackChange = useCallback((active: boolean, currentTime?: number) => {
+    const video = videoRef.current;
+    if (active) {
+      video?.pause();
+    } else if (
+      video &&
+      currentTime !== undefined &&
+      Number.isFinite(currentTime) &&
+      currentTime >= 0 &&
+      video.readyState >= HTMLMediaElement.HAVE_METADATA
+    ) {
+      try {
+        video.currentTime = currentTime;
+      } catch {
+        // The media source may have changed while the Cast session was ending.
+      }
+    }
+    setIsRemoteCasting(active);
   }, []);
 
   const attemptVideoAutoplay = useCallback(
@@ -285,7 +309,11 @@ export function ChannelPlayer({
 
     if (event.key === "ArrowRight") {
       event.preventDefault();
-      reportButton.current?.focus({ preventScroll: true });
+      const castButton = playerContainerRef.current?.querySelector<HTMLButtonElement>(
+        '[data-tv-iptv-key="player:cast"]',
+      );
+      if (castButton && !castButton.disabled) castButton.focus({ preventScroll: true });
+      else reportButton.current?.focus({ preventScroll: true });
       return;
     }
 
@@ -305,7 +333,11 @@ export function ChannelPlayer({
 
     if (event.key === "ArrowLeft") {
       event.preventDefault();
-      refreshButton.current?.focus({ preventScroll: true });
+      const castButton = playerContainerRef.current?.querySelector<HTMLButtonElement>(
+        '[data-tv-iptv-key="player:cast"]',
+      );
+      if (castButton && !castButton.disabled) castButton.focus({ preventScroll: true });
+      else refreshButton.current?.focus({ preventScroll: true });
       return;
     }
 
@@ -435,6 +467,23 @@ export function ChannelPlayer({
           </div>
         )}
         <div className="channel-player__controls-actions">
+          <AirPlayControls sourceKey={playerKey} videoRef={videoRef} tvMode={tvMode} />
+          <GoogleCastControls
+            channelId={channelId}
+            channelName={channelName}
+            optionIndex={selectedOption + 1}
+            sourceId={embedSource?.id ?? String(selectedOption)}
+            sourceType={embedSource?.type ?? "iframe-url"}
+            sourceUrl={embedUrl}
+            playerMode={playerMode}
+            enabled={Boolean(castSettings?.enabled)}
+            mediaUrl={castSettings?.mediaUrl ?? null}
+            contentType={castSettings?.contentType ?? "auto"}
+            streamType={castSettings?.streamType ?? "LIVE"}
+            videoRef={videoRef}
+            tvMode={tvMode}
+            onRemotePlaybackChange={handleRemotePlaybackChange}
+          />
           {canRequestFullscreen && (
             <button
               aria-pressed={isFullscreen}
@@ -483,7 +532,12 @@ export function ChannelPlayer({
         </p>
       ) : (
         <div className="channel-player__stage">
-          {isDash ? (
+          {isRemoteCasting && !isDirectSource ? (
+            <div className="channel-player__remote-placeholder" role="status">
+              <Cast aria-hidden="true" size={30} />
+              <p>Reproduzindo na TV. Use os controles de transmissão acima.</p>
+            </div>
+          ) : isDash ? (
         <DashVideoPlayer
           key={playerKey}
           src={embedUrl}

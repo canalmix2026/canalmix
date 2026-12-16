@@ -14,11 +14,30 @@ export type EmbedSourceContent =
       allowFullscreen?: boolean;
     };
 
+export type ChannelCastContentType =
+  | "auto"
+  | "application/x-mpegURL"
+  | "application/dash+xml"
+  | "video/mp4"
+  | "video/webm"
+  | "video/ogg"
+  | "video/mp2t";
+
+export type ChannelCastStreamType = "LIVE" | "BUFFERED";
+
+export type ChannelCastSettings = {
+  enabled: boolean;
+  mediaUrl: string | null;
+  contentType: ChannelCastContentType;
+  streamType: ChannelCastStreamType;
+};
+
 export type ChannelEmbedSource = {
   id: string;
   type: EmbedSourceType;
   content: EmbedSourceContent;
   active: boolean;
+  cast?: ChannelCastSettings;
 };
 
 export type ChannelEmbedSourceDraft = {
@@ -28,6 +47,10 @@ export type ChannelEmbedSourceDraft = {
   active: boolean;
   url: string;
   iframeCode: string;
+  castEnabled: boolean;
+  castUrl: string;
+  castContentType: ChannelCastContentType;
+  castStreamType: ChannelCastStreamType;
 };
 
 export const EMBED_SOURCE_TYPE_LABELS: Record<EmbedSourceType, string> = {
@@ -77,6 +100,7 @@ export function toChannelEmbedSourceDraft(
   source: ChannelEmbedSource,
 ): ChannelEmbedSourceDraft {
   const url = getChannelEmbedSourceUrl(source);
+  const cast = source.cast ?? getDefaultChannelCastSettings(source.type);
   const iframeCode =
     source.type === "iframe-code" && "src" in source.content
       ? [
@@ -102,6 +126,21 @@ export function toChannelEmbedSourceDraft(
     active: source.active,
     url,
     iframeCode,
+    castEnabled: cast.enabled,
+    castUrl: cast.mediaUrl ?? "",
+    castContentType: cast.contentType,
+    castStreamType: cast.streamType,
+  };
+}
+
+export function getDefaultChannelCastSettings(
+  sourceType: EmbedSourceType,
+): ChannelCastSettings {
+  return {
+    enabled: ["direct-url", "mpeg-dash", "mpeg-ts"].includes(sourceType),
+    mediaUrl: null,
+    contentType: "auto",
+    streamType: "LIVE",
   };
 }
 
