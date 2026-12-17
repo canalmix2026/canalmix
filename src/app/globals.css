@@ -979,16 +979,10 @@ select:focus-visible {
   cursor: pointer;
 }
 
-.channel-player__cast-timeline,
 .channel-player__cast-volume {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-}
-
-.channel-player__cast-timeline input {
-  width: min(30vw, 220px);
-  accent-color: var(--aqua);
 }
 
 .channel-player__cast-volume input {
@@ -1969,91 +1963,6 @@ select:focus-visible {
 
 .channel-form__embed-row input {
   flex: 1 1 240px;
-}
-
-.channel-form__cast-settings {
-  min-width: 0;
-  margin: 5px 0 0;
-  padding: 11px 12px;
-  display: grid;
-  gap: 9px;
-  border: 1px solid rgba(195, 200, 226, 0.22);
-  border-radius: 10px;
-  background: rgba(9, 11, 35, 0.28);
-}
-
-.channel-form__cast-settings legend {
-  padding: 0 6px;
-  color: var(--white);
-  font-size: 13px;
-  font-weight: 750;
-}
-
-.channel-form__cast-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  color: var(--white);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.channel-form__cast-toggle input {
-  width: 18px;
-  height: 18px;
-  accent-color: #bf43ff;
-}
-
-.channel-form__cast-fields {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-}
-
-.channel-form__cast-fields label {
-  min-width: 0;
-  display: grid;
-  gap: 5px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 650;
-}
-
-.channel-form__cast-fields label:first-child {
-  grid-column: 1 / -1;
-}
-
-.channel-form__cast-fields input,
-.channel-form__cast-fields select {
-  width: 100%;
-  min-height: 38px;
-  min-width: 0;
-  padding: 7px 9px;
-  border: 1px solid rgba(195, 200, 226, 0.42);
-  border-radius: 8px;
-  color: var(--white);
-  background: rgba(16, 18, 51, 0.6);
-  font: inherit;
-  font-size: 13px;
-}
-
-@media (max-width: 640px) {
-  .channel-form__cast-fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .channel-form__cast-fields label:first-child {
-    grid-column: auto;
-  }
-
-  .channel-player__cast-timeline {
-    flex: 1 1 100%;
-  }
-
-  .channel-player__cast-timeline input {
-    width: auto;
-    flex: 1;
-  }
 }
 
 .channel-form__embed-code {

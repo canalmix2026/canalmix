@@ -13,8 +13,6 @@ import {
 } from "@/lib/channel-schema";
 import { parseEmbedIframeCode } from "@/lib/embed-code";
 import {
-  getDefaultChannelCastSettings,
-  type ChannelCastSettings,
   type ChannelEmbedSource,
 } from "@/lib/channel-embed-sources";
 import { getChannelEmbedSourceUrl } from "@/lib/channel-embed-sources";
@@ -884,18 +882,6 @@ export async function saveChannelAction(
     active: z.boolean(),
     url: z.string().max(2048),
     iframeCode: z.string().max(10_000),
-    castEnabled: z.boolean().optional(),
-    castUrl: z.string().trim().max(2048).optional().default(""),
-    castContentType: z.enum([
-      "auto",
-      "application/x-mpegURL",
-      "application/dash+xml",
-      "video/mp4",
-      "video/webm",
-      "video/ogg",
-      "video/mp2t",
-    ]).optional().default("auto"),
-    castStreamType: z.enum(["LIVE", "BUFFERED"]).optional().default("LIVE"),
   });
   const draftsResult = z.array(sourceDraftSchema).min(1).max(32).safeParse(submittedSources);
   if (!draftsResult.success) {
@@ -920,12 +906,11 @@ export async function saveChannelAction(
     is_published: boolean;
     published_at: string | null;
     embed_sources: unknown;
-    embed_cast_settings: unknown;
   } | null = null;
   if (channelId) {
     const { data, error } = await admin.supabase
       .from("channels")
-      .select("id, slug, is_published, published_at, embed_sources, embed_cast_settings")
+      .select("id, slug, is_published, published_at, embed_sources")
       .eq("id", channelId)
       .maybeSingle();
     if (error || !data) {
@@ -936,13 +921,7 @@ export async function saveChannelAction(
 
   const existingSources = (existing?.embed_sources ?? []) as ChannelEmbedSource[];
   const existingById = new Map(existingSources.map((source) => [source.id, source]));
-  const storedCastSettings = existing?.embed_cast_settings &&
-    typeof existing.embed_cast_settings === "object" &&
-    !Array.isArray(existing.embed_cast_settings)
-    ? existing.embed_cast_settings as Record<string, unknown>
-    : {};
   const sources: ChannelEmbedSource[] = [];
-  const castSettingsBySource: Record<string, ChannelCastSettings> = {};
   for (const draft of drafts) {
     const previous = existingById.get(draft.id);
     if (existing && !previous && draft.isNew === false) {
@@ -994,37 +973,6 @@ export async function saveChannelAction(
       return { success: false, message };
     }
 
-    const previousCast = storedCastSettings[draft.id] &&
-      typeof storedCastSettings[draft.id] === "object" &&
-      !Array.isArray(storedCastSettings[draft.id])
-      ? storedCastSettings[draft.id] as Partial<ChannelCastSettings>
-      : getDefaultChannelCastSettings(draft.type);
-    const castEnabled = draft.castEnabled ?? previousCast.enabled ??
-      getDefaultChannelCastSettings(draft.type).enabled;
-    const castUrl = draft.castUrl.trim();
-    if (castUrl && !isSafeHttpsUrl(castUrl)) {
-      return {
-        success: false,
-        message: `A URL de mídia da TV na opção ${sources.length + 1} precisa usar HTTPS e não pode conter credenciais.`,
-      };
-    }
-    if (castEnabled && draft.type === "external-page") {
-      return {
-        success: false,
-        message: `A opção ${sources.length + 1} abre uma página externa e não pode ser transmitida pelo CanalMix.`,
-      };
-    }
-    if (
-      castEnabled &&
-      (draft.type === "iframe-url" || draft.type === "iframe-code") &&
-      !castUrl
-    ) {
-      return {
-        success: false,
-        message: `Cadastre uma URL HTTPS direta de mídia autorizada para transmitir a opção ${sources.length + 1}. O endereço da página incorporada não é um vídeo.`,
-      };
-    }
-
     const unchanged = previous && previous.type === draft.type &&
       JSON.stringify(previous.content) === JSON.stringify(content);
     sources.push({
@@ -1033,12 +981,6 @@ export async function saveChannelAction(
       content: unchanged ? previous.content : content,
       active: previous?.active ?? draft.active,
     });
-    castSettingsBySource[draft.id] = {
-      enabled: castEnabled,
-      mediaUrl: castUrl ? new URL(castUrl).href : null,
-      contentType: draft.castContentType,
-      streamType: draft.castStreamType,
-    };
   }
 
   const input = parsed.data;
@@ -1057,7 +999,6 @@ export async function saveChannelAction(
         name: input.name,
         category_id: categoryId,
         embed_sources: sources as never,
-        embed_cast_settings: castSettingsBySource as never,
         thumbnail_url: input.thumbnailUrl,
         official_url: input.officialUrl,
         is_published: input.published,
@@ -1084,7 +1025,6 @@ export async function saveChannelAction(
       name: input.name,
       category_id: categoryId,
       embed_sources: sources as never,
-      embed_cast_settings: castSettingsBySource as never,
       embed_urls: sources.map(getChannelEmbedSourceUrl),
       thumbnail_url: input.thumbnailUrl,
       official_url: input.officialUrl,

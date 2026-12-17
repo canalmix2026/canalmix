@@ -2,12 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
 import { Cast, Pause, Play, Radio, Volume2, VolumeX, X } from "lucide-react";
-import type {
-  ChannelCastContentType,
-  ChannelCastStreamType,
-  EmbedSourceType,
-} from "@/lib/channel-embed-sources";
+import type { EmbedSourceType } from "@/lib/channel-embed-sources";
 import type { ChannelPlayerMode } from "@/lib/channel-player-mode";
+
+type CastContentType =
+  | "application/x-mpegURL"
+  | "application/dash+xml"
+  | "video/mp4"
+  | "video/webm"
+  | "video/ogg"
+  | "video/mp2t";
 
 type RemotePlayer = {
   isMediaLoaded: boolean;
@@ -17,7 +21,6 @@ type RemotePlayer = {
   canControlVolume: boolean;
   volumeLevel: number;
   currentTime: number;
-  duration: number;
   liveSeekableRange?: { start: number; end: number } | null;
   savedPlayerState?: { currentTime?: number } | null;
 };
@@ -35,7 +38,6 @@ type CastMediaInfo = {
 
 type CastLoadRequest = {
   autoplay?: boolean;
-  currentTime?: number;
 };
 
 type CastSession = {
@@ -77,7 +79,7 @@ type ChromeCastNamespace = {
   AutoJoinPolicy?: { ORIGIN_SCOPED?: string };
   media?: {
     DEFAULT_MEDIA_RECEIVER_APP_ID?: string;
-    StreamType?: { LIVE?: string; BUFFERED?: string };
+    StreamType?: { LIVE?: string };
     MediaInfo?: new (contentId: string, contentType: string) => CastMediaInfo;
     GenericMediaMetadata?: new () => CastMetadata;
     LoadRequest?: new (mediaInfo: CastMediaInfo) => CastLoadRequest;
@@ -93,9 +95,7 @@ type CastWindow = Window & {
 
 type CastMedia = {
   url: string;
-  contentType: Exclude<ChannelCastContentType, "auto">;
-  streamType: ChannelCastStreamType;
-  currentTime?: number;
+  contentType: CastContentType;
 };
 
 type CastAvailability = "checking" | "ready" | "unavailable";
@@ -150,12 +150,9 @@ function loadCastSdk() {
 
 function resolveContentType(
   url: string,
-  preferred: ChannelCastContentType,
   sourceType: EmbedSourceType,
   playerMode: ChannelPlayerMode,
-): Exclude<ChannelCastContentType, "auto"> | null {
-  if (preferred !== "auto") return preferred;
-
+): CastContentType | null {
   let pathname = "";
   try {
     pathname = new URL(url).pathname.toLowerCase();
@@ -175,29 +172,25 @@ function resolveContentType(
   if (pathname.endsWith(".ts") || playerMode === "mpeg-ts" || sourceType === "mpeg-ts") {
     return "video/mp2t";
   }
+  if (playerMode === "native-video") return "video/mp4";
   return null;
 }
 
 function validateCastMedia(
-  mediaUrl: string | null,
   enabled: boolean,
   sourceUrl: string,
   sourceType: EmbedSourceType,
   playerMode: ChannelPlayerMode,
-  contentType: ChannelCastContentType,
-  streamType: ChannelCastStreamType,
-  useLocalTime: boolean,
-  localTime: number,
 ): { media: CastMedia | null; error: string | null } {
   if (!enabled) {
     return {
       media: null,
-      error: "Esta opção ainda não foi disponibilizada para transmissão pelo administrador.",
+      error: "Esta opção não é uma fonte direta de mídia compatível com o Google Cast.",
     };
   }
 
   const isDirectPlayer = ["hls", "mpeg-dash", "mpeg-ts", "native-video"].includes(playerMode);
-  const targetUrl = mediaUrl || (isDirectPlayer ? sourceUrl : "");
+  const targetUrl = isDirectPlayer ? sourceUrl : "";
   if (!targetUrl) {
     return {
       media: null,
@@ -209,7 +202,7 @@ function validateCastMedia(
   try {
     parsedUrl = new URL(targetUrl);
   } catch {
-    return { media: null, error: "A URL de mídia cadastrada para a TV é inválida." };
+    return { media: null, error: "A URL cadastrada nesta opção do canal é inválida." };
   }
   if (
     parsedUrl.protocol !== "https:" ||
@@ -223,11 +216,11 @@ function validateCastMedia(
     };
   }
 
-  const resolvedType = resolveContentType(targetUrl, contentType, sourceType, playerMode);
+  const resolvedType = resolveContentType(targetUrl, sourceType, playerMode);
   if (!resolvedType) {
     return {
       media: null,
-      error: "Não foi possível identificar o formato desta mídia. Escolha o formato no painel do administrador.",
+      error: "Não foi possível identificar automaticamente o formato desta transmissão.",
     };
   }
 
@@ -235,10 +228,6 @@ function validateCastMedia(
     media: {
       url: parsedUrl.href,
       contentType: resolvedType,
-      streamType,
-      ...(useLocalTime && streamType === "BUFFERED" && Number.isFinite(localTime) && localTime > 0
-        ? { currentTime: localTime }
-        : {}),
     },
     error: null,
   };
@@ -258,17 +247,6 @@ function errorMessage(error: unknown) {
   return "Não foi possível conectar. Confira a rede Wi-Fi e se a TV aceita Google Cast.";
 }
 
-function formatTime(value: number) {
-  if (!Number.isFinite(value) || value < 0) return "0:00";
-  const total = Math.floor(value);
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const seconds = total % 60;
-  return hours > 0
-    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
-    : `${minutes}:${String(seconds).padStart(2, "0")}`;
-}
-
 export function GoogleCastControls({
   channelId,
   channelName,
@@ -278,9 +256,6 @@ export function GoogleCastControls({
   sourceUrl,
   playerMode,
   enabled,
-  mediaUrl,
-  contentType,
-  streamType,
   videoRef,
   tvMode = false,
   onRemotePlaybackChange,
@@ -293,9 +268,6 @@ export function GoogleCastControls({
   sourceUrl: string;
   playerMode: ChannelPlayerMode;
   enabled: boolean;
-  mediaUrl: string | null;
-  contentType: ChannelCastContentType;
-  streamType: ChannelCastStreamType;
   videoRef: RefObject<HTMLVideoElement | null>;
   tvMode?: boolean;
   onRemotePlaybackChange: (active: boolean, currentTime?: number) => void;
@@ -312,8 +284,6 @@ export function GoogleCastControls({
   const [canSeek, setCanSeek] = useState(false);
   const [canControlVolume, setCanControlVolume] = useState(false);
   const [volumeLevel, setVolumeLevel] = useState(0.5);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
   const [liveSeekEnd, setLiveSeekEnd] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const contextRef = useRef<CastContext | null>(null);
@@ -325,7 +295,7 @@ export function GoogleCastControls({
   const pendingLoadKeyRef = useRef("");
   const loadedKeyRef = useRef("");
   const loadQueueRef = useRef<Promise<void>>(Promise.resolve());
-  const mediaKey = `${channelId}:${sourceId}:${mediaUrl || sourceUrl}:${contentType}:${streamType}`;
+  const mediaKey = `${channelId}:${sourceId}:${sourceUrl}`;
   const mediaKeyRef = useRef(mediaKey);
 
   useEffect(() => {
@@ -344,19 +314,13 @@ export function GoogleCastControls({
   }, []);
 
   const getCurrentMedia = useCallback(() => {
-    const localVideo = videoRef.current;
     return validateCastMedia(
-      mediaUrl,
       enabled,
       sourceUrl,
       sourceType,
       playerMode,
-      contentType,
-      streamType,
-      !mediaUrl,
-      localVideo?.currentTime ?? 0,
     );
-  }, [contentType, enabled, mediaUrl, playerMode, sourceType, sourceUrl, streamType, videoRef]);
+  }, [enabled, playerMode, sourceType, sourceUrl]);
 
   const syncRemoteState = useCallback(() => {
     const context = contextRef.current;
@@ -392,8 +356,6 @@ export function GoogleCastControls({
       setCanSeek(remotePlayer.canSeek);
       setCanControlVolume(remotePlayer.canControlVolume);
       setVolumeLevel(remotePlayer.volumeLevel);
-      setCurrentTime(remotePlayer.currentTime);
-      setDuration(remotePlayer.duration);
       setLiveSeekEnd(remotePlayer.liveSeekableRange?.end ?? null);
     }
     if (loaded) publishRemoteState(true, remotePlayer?.currentTime);
@@ -428,18 +390,13 @@ export function GoogleCastControls({
         }
 
         const mediaInfo = new mediaApi.MediaInfo(resolved.media.url, resolved.media.contentType);
-        mediaInfo.streamType = resolved.media.streamType === "LIVE"
-          ? mediaApi.StreamType?.LIVE || "LIVE"
-          : mediaApi.StreamType?.BUFFERED || "BUFFERED";
+        mediaInfo.streamType = mediaApi.StreamType?.LIVE || "LIVE";
         const metadata = new mediaApi.GenericMediaMetadata();
         metadata.title = `${channelName} · Opção ${optionIndex}`;
         metadata.subtitle = "CanalMix";
         mediaInfo.metadata = metadata;
         const request = new mediaApi.LoadRequest(mediaInfo);
         request.autoplay = true;
-        if (resolved.media.currentTime !== undefined) {
-          request.currentTime = resolved.media.currentTime;
-        }
 
         await session.loadMedia(request);
         if (mediaKeyRef.current !== key) return;
@@ -451,7 +408,7 @@ export function GoogleCastControls({
         setIsMediaLoaded(true);
         setIsPaused(false);
         setMessage("");
-        publishRemoteState(true, resolved.media.currentTime);
+        publishRemoteState(true);
       })
       .catch((error: unknown) => {
         if (mediaKeyRef.current !== key) return;
@@ -613,7 +570,6 @@ export function GoogleCastControls({
     if (!remotePlayer || !canSeek) return;
     remotePlayer.currentTime = value;
     controllerRef.current?.seek();
-    setCurrentTime(value);
   }
 
   function returnToLive() {
@@ -646,9 +602,11 @@ export function GoogleCastControls({
     }
   }
 
-  const buttonTitle = availability === "unavailable"
-    ? "Google Cast requer um navegador compatível e uma conexão HTTPS"
-    : "Transmitir somente este vídeo para uma TV compatível";
+  const buttonTitle = !enabled
+    ? "A transmissão para TV exige uma URL direta de mídia compatível."
+    : availability === "unavailable"
+      ? "Google Cast requer um navegador compatível e uma conexão HTTPS"
+      : "Transmitir somente este vídeo para uma TV compatível";
 
   return (
     <div className="channel-player__cast-wrap">
@@ -661,7 +619,7 @@ export function GoogleCastControls({
         data-tv-iptv-key={tvMode ? "player:cast" : undefined}
         data-tv-player-control={tvMode ? "" : undefined}
         data-tv-player-order="1"
-        disabled={availability === "checking" || connection === "searching" || connection === "connecting"}
+        disabled={!enabled || availability === "checking" || connection === "searching" || connection === "connecting"}
         onClick={() => void startCasting()}
         title={buttonTitle}
         type="button"
@@ -695,24 +653,7 @@ export function GoogleCastControls({
               {isPaused ? <Play aria-hidden="true" size={17} /> : <Pause aria-hidden="true" size={17} />}
               {isPaused ? "Reproduzir" : "Pausar"}
             </button>
-            {streamType === "BUFFERED" && canSeek && duration > 0 && (
-              <label className="channel-player__cast-timeline">
-                <span>{formatTime(currentTime)}</span>
-                <input
-                  aria-label="Posição do vídeo na TV"
-                  data-tv-iptv-item={tvMode ? "" : undefined}
-                  data-tv-iptv-key={tvMode ? "player:cast-seek" : undefined}
-                  max={duration}
-                  min={0}
-                  onChange={(event) => seekTo(Number(event.currentTarget.value))}
-                  step={1}
-                  type="range"
-                  value={Math.min(currentTime, duration)}
-                />
-                <span>{formatTime(duration)}</span>
-              </label>
-            )}
-            {streamType === "LIVE" && liveSeekEnd !== null && canSeek && (
+            {liveSeekEnd !== null && canSeek && (
               <button
                 className="channel-player__cast-control"
                 data-tv-iptv-item={tvMode ? "" : undefined}

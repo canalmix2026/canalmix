@@ -60,10 +60,6 @@ function newEmbedDraft(): ChannelEmbedSourceDraft {
     active: true,
     url: "",
     iframeCode: "",
-    castEnabled: false,
-    castUrl: "",
-    castContentType: "auto",
-    castStreamType: "LIVE",
   };
 }
 
@@ -326,10 +322,6 @@ function ChannelForm({
                       const next = {
                         ...source,
                         type,
-                        ...(type === "external-page" ? { castEnabled: false } : {}),
-                        ...(source.isNew && ["direct-url", "mpeg-dash", "mpeg-ts"].includes(type)
-                          ? { castEnabled: true }
-                          : {}),
                       };
                       if (type === "iframe-code" && !next.iframeCode && next.url) {
                         next.iframeCode = iframeCodeForUrl(next.url);
@@ -429,71 +421,6 @@ function ChannelForm({
                     ><X aria-hidden="true" size={18} /></button>
                   )}
                 </div>
-                <fieldset className="channel-form__cast-settings">
-                  <legend>Transmissão para TV</legend>
-                  <label className="channel-form__cast-toggle">
-                    <input
-                      checked={source.castEnabled && source.type !== "external-page"}
-                      disabled={source.type === "external-page"}
-                      onChange={(event) => updateOption(index, { castEnabled: event.currentTarget.checked })}
-                      type="checkbox"
-                    />
-                    <span>Disponibilizar esta opção no Google Cast</span>
-                  </label>
-                  {source.type === "external-page" ? (
-                    <p className="channel-form__hint">Páginas abertas externamente não podem ser enviadas ao receptor.</p>
-                  ) : source.castEnabled ? (
-                    <div className="channel-form__cast-fields">
-                      <label>
-                        URL HTTPS direta da mídia autorizada
-                        <input
-                          autoComplete="off"
-                          inputMode="url"
-                          onChange={(event) => updateOption(index, { castUrl: event.currentTarget.value })}
-                          placeholder={source.type === "iframe-url" || source.type === "iframe-code"
-                            ? "Obrigatória para player incorporado"
-                            : "Em branco: usar a URL desta opção"}
-                          type="url"
-                          value={source.castUrl}
-                        />
-                      </label>
-                      <label>
-                        Formato recebido pela TV
-                        <select
-                          onChange={(event) => updateOption(index, {
-                            castContentType: event.currentTarget.value as ChannelEmbedSourceDraft["castContentType"],
-                          })}
-                          value={source.castContentType}
-                        >
-                          <option value="auto">Detectar pela URL</option>
-                          <option value="application/x-mpegURL">HLS / M3U8</option>
-                          <option value="application/dash+xml">DASH / MPD</option>
-                          <option value="video/mp4">MP4</option>
-                          <option value="video/webm">WebM</option>
-                          <option value="video/ogg">Ogg / OGV</option>
-                          <option value="video/mp2t">MPEG-TS</option>
-                        </select>
-                      </label>
-                      <label>
-                        Tipo da transmissão
-                        <select
-                          onChange={(event) => updateOption(index, {
-                            castStreamType: event.currentTarget.value as ChannelEmbedSourceDraft["castStreamType"],
-                          })}
-                          value={source.castStreamType}
-                        >
-                          <option value="LIVE">Ao vivo</option>
-                          <option value="BUFFERED">Vídeo sob demanda</option>
-                        </select>
-                      </label>
-                    </div>
-                  ) : null}
-                  <p className="channel-form__hint">
-                    {source.type === "iframe-url" || source.type === "iframe-code"
-                      ? "O iframe só transmite se o fornecedor disponibilizar uma URL de mídia HTTPS autorizada. A URL da página incorporada nunca é enviada como vídeo."
-                      : "A URL da mídia vai diretamente do navegador ao receptor. O dispositivo e a origem precisam aceitar o formato, CORS e autenticação configurados."}
-                  </p>
-                </fieldset>
                 <p className="channel-form__hint">
                   {source.type === "external-page"
                     ? "A URL ser\u00e1 aberta diretamente. O conte\u00fado PHP ou HTML n\u00e3o ser\u00e1 executado pelo CanalMix."

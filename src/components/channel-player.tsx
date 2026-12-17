@@ -25,7 +25,7 @@ import { AirPlayControls } from "@/components/airplay-controls";
 import { GoogleCastControls } from "@/components/google-cast-controls";
 import { useVisitorPlaybackPresence } from "@/components/visitor-presence-provider";
 import type { EmbedReferrerPolicy } from "@/lib/embed-provider-policy-core";
-import type { ChannelEmbedSource } from "@/lib/channel-embed-sources";
+import { isDirectChannelCastSource, type ChannelEmbedSource } from "@/lib/channel-embed-sources";
 import {
   getChannelPlayerMode,
   isMixedContentSource,
@@ -145,7 +145,6 @@ export function ChannelPlayer({
   const isHls = playerMode === "hls";
   const isNativeVideo = playerMode === "native-video";
   const isDirectSource = isHls || isNativeVideo || isDash || isMpegTs;
-  const castSettings = embedSource?.cast;
   const isYouTube = embedSource?.type === "iframe-url" && isYouTubeEmbed(embedUrl);
   const iframeContent =
     embedSource?.type === "iframe-code" && "src" in embedSource.content
@@ -519,10 +518,7 @@ export function ChannelPlayer({
             sourceType={embedSource?.type ?? "iframe-url"}
             sourceUrl={embedUrl}
             playerMode={playerMode}
-            enabled={Boolean(castSettings?.enabled)}
-            mediaUrl={castSettings?.mediaUrl ?? null}
-            contentType={castSettings?.contentType ?? "auto"}
-            streamType={castSettings?.streamType ?? "LIVE"}
+            enabled={Boolean(embedSource && isDirectChannelCastSource(embedSource.type))}
             videoRef={videoRef}
             tvMode={tvMode}
             onRemotePlaybackChange={handleRemotePlaybackChange}

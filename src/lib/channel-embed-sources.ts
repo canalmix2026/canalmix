@@ -147,6 +147,10 @@ export function getDefaultChannelCastSettings(
   };
 }
 
+export function isDirectChannelCastSource(sourceType: EmbedSourceType) {
+  return ["direct-url", "mpeg-dash", "mpeg-ts"].includes(sourceType);
+}
+
 export function inferEmbedSourceTypeFromUrl(url: string): EmbedSourceType {
   if (isMpegDashUrl(url)) {
     return "mpeg-dash";
