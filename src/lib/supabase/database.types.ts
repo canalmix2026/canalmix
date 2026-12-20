@@ -121,6 +121,18 @@ export type AppDownloadLinkRow = {
   updated_at: string;
 };
 
+export type HelpVideoRow = {
+  id: string;
+  youtube_video_id: string;
+  title: string;
+  caption: string | null;
+  sort_order: number;
+  is_published: boolean;
+  is_short: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
 export type OnlineVisitorSessionRow = {
   session_id: string;
   device_type: "mobile" | "tablet" | "desktop" | "tv";
@@ -205,6 +217,31 @@ export type Database = {
           description?: string | null;
           sort_order?: number;
           is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        }
+      >;
+      help_videos: Table<
+        HelpVideoRow,
+        {
+          id?: string;
+          youtube_video_id: string;
+          title: string;
+          caption?: string | null;
+          sort_order?: number;
+          is_published?: boolean;
+          is_short?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        },
+        {
+          id?: string;
+          youtube_video_id?: string;
+          title?: string;
+          caption?: string | null;
+          sort_order?: number;
+          is_published?: boolean;
+          is_short?: boolean;
           created_at?: string;
           updated_at?: string;
         }

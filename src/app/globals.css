@@ -8060,3 +8060,181 @@ select:focus-visible {
     overflow-x: auto;
   }
 }
+
+.help-page {
+  width: min(100% - 64px, 1180px);
+  min-height: calc(100vh - 92px);
+  margin: 0 auto;
+  padding: 54px 0 76px;
+}
+
+.help-page__heading {
+  max-width: 760px;
+  margin: 0 auto 34px;
+  text-align: center;
+}
+
+.help-page__heading h1 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(36px, 5vw, 54px);
+  letter-spacing: -1.8px;
+}
+
+.help-page__heading > p:last-child {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+
+.help-video-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 24px;
+}
+
+.help-video-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid rgba(195, 200, 226, 0.16);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(28, 32, 67, 0.94), rgba(23, 26, 57, 0.96));
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.14);
+}
+
+.help-video-card__copy {
+  padding: 17px 3px 2px;
+}
+
+.help-video-card__copy h2 {
+  margin: 0;
+  font-family: var(--font-title);
+  font-size: clamp(18px, 2vw, 22px);
+  line-height: 1.35;
+}
+
+.help-video-card__copy p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+}
+
+.help-video-player {
+  min-width: 0;
+}
+
+.help-video-player__frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #080a1e;
+}
+
+.help-video-player--short .help-video-player__frame {
+  width: min(100%, 310px);
+  margin-inline: auto;
+  aspect-ratio: 9 / 16;
+}
+
+.help-video-player__frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  border: 0;
+}
+
+.help-video-player__error {
+  position: absolute;
+  inset: 0;
+  padding: 18px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 8px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.help-video-player__error p {
+  margin: 0;
+}
+
+.help-video-player__error a,
+.help-video-player__fallback a {
+  color: var(--aqua);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.help-video-player__fallback {
+  margin: 8px 1px 0;
+  color: #9ea5c8;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.help-page__empty,
+.help-page__message {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 30px 24px;
+  border: 1px solid rgba(195, 200, 226, 0.17);
+  border-radius: 16px;
+  color: var(--muted);
+  background: rgba(28, 32, 67, 0.7);
+  text-align: center;
+}
+
+.help-page__empty-icon {
+  width: 54px;
+  height: 54px;
+  margin: 0 auto 12px;
+  display: grid;
+  place-items: center;
+  border-radius: 15px;
+  color: var(--aqua);
+  background: rgba(67, 231, 206, 0.09);
+}
+
+.help-page__empty h2 {
+  margin: 0;
+  color: var(--white);
+  font-family: var(--font-title);
+  font-size: 22px;
+}
+
+.help-page__empty p {
+  margin: 8px 0 0;
+}
+
+@media (max-width: 760px) {
+  .help-page {
+    width: min(100% - 32px, 1180px);
+    min-height: calc(100vh - 76px);
+    padding: 38px 0 56px;
+  }
+
+  .help-page__heading {
+    margin-bottom: 24px;
+  }
+
+  .help-page__heading > p:last-child {
+    font-size: 14px;
+  }
+
+  .help-video-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+
+  .help-video-card {
+    padding: 12px;
+  }
+}
