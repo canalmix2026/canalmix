@@ -521,19 +521,21 @@ export function ChannelPlayer({
         )}
         <div className="channel-player__controls-actions">
           <AirPlayControls sourceKey={playerKey} videoRef={videoRef} tvMode={tvMode} />
-          <GoogleCastControls
-            channelId={channelId}
-            channelName={channelName}
-            optionIndex={selectedOption + 1}
-            sourceId={embedSource?.id ?? String(selectedOption)}
-            sourceType={embedSource?.type ?? "iframe-url"}
-            sourceUrl={embedUrl}
-            playerMode={playerMode}
-            enabled={Boolean(embedSource && isDirectChannelCastSource(embedSource.type))}
-            videoRef={videoRef}
-            tvMode={tvMode}
-            onRemotePlaybackChange={handleRemotePlaybackChange}
-          />
+          {(tvMode || tvInterface) && (
+            <GoogleCastControls
+              channelId={channelId}
+              channelName={channelName}
+              optionIndex={selectedOption + 1}
+              sourceId={embedSource?.id ?? String(selectedOption)}
+              sourceType={embedSource?.type ?? "iframe-url"}
+              sourceUrl={embedUrl}
+              playerMode={playerMode}
+              enabled={Boolean(embedSource && isDirectChannelCastSource(embedSource.type))}
+              videoRef={videoRef}
+              tvMode={tvMode}
+              onRemotePlaybackChange={handleRemotePlaybackChange}
+            />
+          )}
           <button
             className="channel-player__refresh"
             data-tv-iptv-item={tvMode ? "" : undefined}
