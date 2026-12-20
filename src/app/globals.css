@@ -755,6 +755,34 @@ select:focus-visible {
   box-shadow: 0 20px 60px rgba(3, 5, 28, 0.28);
 }
 
+.channel-player__help-link {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-bottom: 1px solid rgba(195, 200, 226, 0.15);
+  color: var(--aqua);
+  background: var(--surface);
+  font-weight: 750;
+  text-align: center;
+  text-decoration: none;
+  order: -1;
+}
+
+.channel-player__help-link:hover {
+  color: var(--night);
+  background: var(--aqua);
+}
+
+.channel-player__help-link:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: 3px solid var(--aqua);
+  outline-offset: -3px;
+}
+
 .channel-player__controls {
   padding: 12px;
   display: flex;
@@ -7727,7 +7755,8 @@ select:focus-visible {
 
 .tv-shell__player .channel-player__option,
 .tv-shell__player .channel-player__controls-actions > button,
-.tv-shell__player .channel-player__external-notice a {
+.tv-shell__player .channel-player__external-notice a,
+.tv-shell__player .channel-player__help-link {
   min-height: 34px;
   padding: 5px 9px;
   display: inline-flex;
@@ -7744,6 +7773,11 @@ select:focus-visible {
   line-height: 1.25;
   text-align: center;
   cursor: pointer;
+}
+
+.tv-shell__player .channel-player__help-link:focus-visible {
+  outline: 3px solid #bbaaff;
+  outline-offset: 2px;
 }
 
 .tv-shell__player .channel-player__option[aria-pressed="true"] {

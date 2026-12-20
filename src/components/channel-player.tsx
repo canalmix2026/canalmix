@@ -8,6 +8,7 @@ import {
   type KeyboardEvent,
   type SyntheticEvent,
 } from "react";
+import Link from "next/link";
 import {
   Cast,
   ExternalLink,
@@ -433,6 +434,16 @@ export function ChannelPlayer({
       onKeyDown={handlePlayerKeyDown}
       ref={playerContainerRef}
     >
+      <Link
+        className="channel-player__help-link"
+        data-tv-iptv-item={tvInterface ? "" : undefined}
+        data-tv-iptv-key={tvInterface ? "player:help" : undefined}
+        data-tv-player-control={tvInterface ? "" : undefined}
+        data-tv-player-order={tvInterface ? "-2" : undefined}
+        href="/ajuda"
+      >
+        ( Nenhuma opção abriu click aqui! )
+      </Link>
       {embedUrls.length > 0 && <div className="channel-player__controls">
         {tvInterface && (
           <button
