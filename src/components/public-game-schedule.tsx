@@ -116,25 +116,6 @@ function getBrazilianTransmissions(
     || left.broadcast.sortOrder - right.broadcast.sortOrder,
   );
 
-  const channelOptions = options.filter(
-    (option): option is Extract<TransmissionOption, { kind: "channel" }> => option.kind === "channel",
-  );
-  if (channelOptions.length > 0) {
-    const selectedChannel = channelOptions[0];
-    const otherOptionNames = options
-      .filter((option): option is Extract<TransmissionOption, { kind: "channel" }> =>
-        option.kind === "channel" && option !== selectedChannel,
-      )
-      .map((option) => option.broadcast.broadcasterName);
-    const uniqueNames = [...new Map(
-      [...names, ...otherOptionNames].map((name) => [name.toLocaleLowerCase("pt-BR"), name]),
-    ).values()];
-    const youtubeOptions = options.filter(
-      (option): option is Extract<TransmissionOption, { kind: "youtube" }> => option.kind === "youtube",
-    );
-    return { kind: "available", options: [selectedChannel, ...youtubeOptions], names: uniqueNames };
-  }
-
   const uniqueNames = [...new Map(
     names.map((name) => [name.toLocaleLowerCase("pt-BR"), name]),
   ).values()];
