@@ -110,7 +110,7 @@ export type PixDonationSettingsRow = {
 
 export type AppDownloadLinkRow = {
   id: string;
-  platform: "android" | "ios";
+  platform: "android" | "ios" | "android_tv_box";
   name: string;
   button_text: string;
   url: string;
@@ -198,7 +198,7 @@ export type Database = {
         AppDownloadLinkRow,
         {
           id?: string;
-          platform: "android" | "ios";
+          platform: "android" | "ios" | "android_tv_box";
           name: string;
           button_text: string;
           url: string;
@@ -210,7 +210,7 @@ export type Database = {
         },
         {
           id?: string;
-          platform?: "android" | "ios";
+          platform?: "android" | "ios" | "android_tv_box";
           name?: string;
           button_text?: string;
           url?: string;

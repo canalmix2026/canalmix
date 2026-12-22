@@ -24,7 +24,7 @@ export default async function AdminAppsPage() {
           </div>
         </header>
         <p className="admin-app-downloads__intro">
-          Cadastre várias versões para Android e iOS. O primeiro link ativo de cada plataforma fica no botão principal; os outros aparecem em “Mais versões para baixar”. Novos cadastros ficam ativos por padrão.
+          Cadastre links para Android, iOS e Android TV e TV Box. O primeiro link ativo de cada plataforma fica no botão principal; os outros aparecem em “Mais versões para baixar”. Novos cadastros ficam ativos por padrão.
         </p>
         {result.status === "ready" ? (
           <AdminAppDownloadsManager links={result.links} />

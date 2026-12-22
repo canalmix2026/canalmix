@@ -14,6 +14,7 @@ import {
   Play,
   Radio,
   Smartphone,
+  Tv,
   Trophy,
 } from "lucide-react";
 import { LandingSupportButton } from "@/components/landing-support-button";
@@ -44,14 +45,24 @@ function FeaturedDownload({
 }) {
   const platformLogo = platform === "android"
     ? "/images/canalmix-home/brands/android.svg"
-    : "/images/canalmix-home/brands/apple.svg";
-  const fallback = platform === "android" ? "Baixar para Android" : "iOS em breve";
+    : platform === "ios"
+      ? "/images/canalmix-home/brands/apple.svg"
+      : null;
+  const fallback = {
+    android: "Baixar para Android",
+    ios: "iOS",
+    android_tv_box: "Android TV e TV Box",
+  }[platform];
 
   if (!link) {
     return (
         <span className={`landing-download landing-download--${platform} is-disabled`} aria-label={`${fallback}, em breve`}>
-        <Image alt="" aria-hidden="true" className={`landing-download__platform-icon landing-download__platform-icon--${platform}`} height={38} src={platformLogo} width={38} />
-          <span>{fallback}</span>
+        {platformLogo ? (
+          <Image alt="" aria-hidden="true" className={`landing-download__platform-icon landing-download__platform-icon--${platform}`} height={38} src={platformLogo} width={38} />
+        ) : (
+          <Tv aria-hidden="true" className={`landing-download__platform-icon landing-download__platform-icon--${platform}`} size={38} />
+        )}
+        <span>{platform === "android" ? fallback : `${fallback} em breve`}</span>
       </span>
     );
   }
@@ -63,7 +74,11 @@ function FeaturedDownload({
       href={link.url}
       target="_self"
     >
-      <Image alt="" aria-hidden="true" className={`landing-download__platform-icon landing-download__platform-icon--${platform}`} height={38} src={platformLogo} width={38} />
+      {platformLogo ? (
+        <Image alt="" aria-hidden="true" className={`landing-download__platform-icon landing-download__platform-icon--${platform}`} height={38} src={platformLogo} width={38} />
+      ) : (
+        <Tv aria-hidden="true" className={`landing-download__platform-icon landing-download__platform-icon--${platform}`} size={38} />
+      )}
       <span>{link.buttonText}</span>
     </a>
   );
@@ -86,7 +101,7 @@ function AdditionalAppVersions({ links }: { links: AppDownloadLink[] }) {
             target="_self"
           >
             <span className="landing-app-version__platform">
-              {link.platform === "android" ? "Android" : "iOS"}
+              {{ android: "Android", ios: "iOS", android_tv_box: "Android TV e TV Box" }[link.platform]}
             </span>
             <span className="landing-app-version__details">
               <strong>{link.name}</strong>
@@ -162,9 +177,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const downloads = await getPublicAppDownloadLinks();
   const androidLinks = downloads.filter((link) => link.platform === "android");
   const iosLinks = downloads.filter((link) => link.platform === "ios");
+  const androidTvBoxLinks = downloads.filter((link) => link.platform === "android_tv_box");
   const primaryAndroid = androidLinks[0];
   const primaryIos = iosLinks[0];
-  const additionalAppVersions = [...androidLinks.slice(1), ...iosLinks.slice(1)];
+  const primaryAndroidTvBox = androidTvBoxLinks[0];
+  const additionalAppVersions = [...androidLinks.slice(1), ...iosLinks.slice(1), ...androidTvBoxLinks.slice(1)];
 
   return (
     <main className="landing-page" data-canalmix-download-whitelist={JSON.stringify(downloads.map((link) => link.url))}>
@@ -214,6 +231,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           <div aria-label="Downloads em destaque" className="landing-downloads" id="aplicativos">
             <FeaturedDownload link={primaryAndroid} platform="android" />
             <FeaturedDownload link={primaryIos} platform="ios" />
+            <FeaturedDownload link={primaryAndroidTvBox} platform="android_tv_box" />
           </div>
           <p className="landing-hero__fineprint">Gratuito <span>•</span> Sem cadastro <span>•</span> Atualizações online</p>
           <AdditionalAppVersions links={additionalAppVersions} />

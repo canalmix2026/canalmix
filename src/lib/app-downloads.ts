@@ -4,7 +4,7 @@ import { isSafeHttpsUrl } from "@/lib/channel-schema";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/supabase/database.types";
 
-export type AppDownloadPlatform = "android" | "ios";
+export type AppDownloadPlatform = "android" | "ios" | "android_tv_box";
 
 export type AppDownloadLink = {
   id: string;

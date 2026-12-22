@@ -168,7 +168,7 @@ async function getAuthorizedAdmin() {
 
 const appDownloadLinkInputSchema = z.object({
   id: z.string().uuid().nullable(),
-  platform: z.enum(["android", "ios"]),
+  platform: z.enum(["android", "ios", "android_tv_box"]),
   name: z.string().trim().min(1).max(80),
   buttonText: z.string().trim().min(1).max(80),
   url: z.string().trim().min(1).max(2048).refine(isSafeHttpsUrl, "Use uma URL HTTPS válida, sem usuário ou senha."),

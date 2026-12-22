@@ -27,7 +27,11 @@ function createDraft(platform: AppDownloadPlatform, links: AppDownloadLink[]): L
   return {
     platform,
     name: "",
-    buttonText: platform === "android" ? "Baixar para Android" : "Baixar para iOS",
+    buttonText: {
+      android: "Baixar para Android",
+      ios: "Baixar para iOS",
+      android_tv_box: "Baixar para Android TV e TV Box",
+    }[platform],
     url: "",
     description: "",
     sortOrder: String(largestOrder + 1),
@@ -121,9 +125,13 @@ export function AdminAppDownloadsManager({ links }: { links: AppDownloadLink[] }
     <>
       {message && <p className={messageIsError ? "form-error" : "admin-feedback"} role="status">{message}</p>}
       <div className="admin-app-downloads">
-        {(["android", "ios"] as const).map((platform) => {
+        {(["android", "ios", "android_tv_box"] as const).map((platform) => {
           const platformLinks = links.filter((link) => link.platform === platform);
-          const platformName = platform === "android" ? "Android" : "iOS";
+          const platformName = {
+            android: "Android",
+            ios: "iOS",
+            android_tv_box: "Android TV e TV Box",
+          }[platform];
           return (
             <section aria-labelledby={`app-download-${platform}`} className="admin-app-downloads__platform" key={platform}>
               <header className="admin-app-downloads__heading">
@@ -196,6 +204,7 @@ export function AdminAppDownloadsManager({ links }: { links: AppDownloadLink[] }
               <select id="download-platform" onChange={(event) => setDraft({ ...draft, platform: event.currentTarget.value as AppDownloadPlatform })} value={draft.platform}>
                 <option value="android">Android</option>
                 <option value="ios">iOS</option>
+                <option value="android_tv_box">Android TV e TV Box</option>
               </select>
 
               <label htmlFor="download-name">Nome ou identificação</label>
